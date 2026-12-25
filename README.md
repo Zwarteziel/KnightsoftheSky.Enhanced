@@ -40,13 +40,11 @@ _Gameplay_
 - **End a flight**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
 _Controls_
-- **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. The joystick calibration and the questions at the start are answered for you.
-- **Menus**: The mouse points at the buttons and a click chooses. The D-pad and the stick move one step per push; the original missed or doubled pushes. A click or the A button skips the title.
+- **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you.
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
-- **Manual at hand**: F1 on the screen with the squadron insignia opens your own `Manual.pdf` at the right page.
 
 _Fixes for te Steam-version_
-- **The last update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
+- **Auto update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
 - **Copy-protection help**: Copy protection in the GOG-version is disabled, while the Steam-version makes you look up Squadron insignia. Pressing F1 during that screen pulls up the manual at the appropriate section.
 
 Almost all of these options can be turned on or off in the ini file or with hotkeys. See the .ini file for more elaborate information and additional settings.
