@@ -46,7 +46,7 @@ _Controls_
 
 _Fixes for the Steam-version_
 - **Auto update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
-- **Copy-protection help**: Copy protection in the GOG-version is disabled, while the Steam-version makes you look up Squadron insignia. Pressing F1 during that screen pulls up the manual at the appropriate section.
+- **Copy-protection help**: Protection in the GOG-version is disabled by the publishers, while the Steam-version makes you look up Squadron insignia. Pressing F1 during that screen pulls up the manual at the appropriate section.
 
 Almost all of these options can be turned on or off in the ini file or with hotkeys. See the .ini file for more elaborate information and additional settings.
 
