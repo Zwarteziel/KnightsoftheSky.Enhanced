@@ -23,21 +23,21 @@ handles the window, scaling, sound and controllers.
 ## What's enhanced
 
 _Graphics_
-- **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels. (On by default, use Ctrl+F4 or the .ini to switch);
-- **Smooth motion**: Aeroplanes and the camera now move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as before. (On by default, use `smooth=1` or `=0`);
-- **Landscape colours**: Instead of the hard EGA colors, the sky, sea and fields use softer equivalents. The cockpit and the menus are unchanged. (On by default, use `colours=1` or `=0`);
-- **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank. (Off by default, use Ctrl+D, `ground_dots=1` or`=0`. Only in high-res mode);
-- **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging 0.83. (On by default, use Ctrl+F6 to switch);
+- **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
+- **Smooth motion**: Aeroplanes and the camera now move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as before.
+- **Landscape colours**: Instead of the hard EGA colors, the sky, sea and fields use softer equivalents. The cockpit and the menus are unchanged.
+- **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
+- **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging 0.83.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
 
 _Sound_
 - **AdLib music and sound effects**: Emulated with Nuked-OPL3. This is the default.
-- **Restored Roland MT-32 sound**: Emulated with Munt (you need the ROM files) or on a real MT-32 device. (Use `music=mt32` with `mt32_device=emulated` or `=[port]`).  A bug in the original game that silenced the engine in level flight is repaired.
+- **Restored Roland MT-32 sound**: Emulated with Munt (you need the ROM files) or on a real MT-32 device. A bug in the original game that silenced the engine in level flight is repaired.
 
 _Gameplay_
-- **Pace of the time**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed. (Default = 75, Use Ctrl+F11 or +F12, or set `flight_speed=`);
-- **Flight model fix**: The original flight model rounded steering calculations down, making aeroplanes turn faster to one side or the other. Repaired by default; (Set `drift_fix=0` to restore the original flight model.
-- **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. Off by default (use Ctrl+G, `gyro=1` or `=0`).
+- **Pace of the time**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
+- **Flight model fix**: The original flight model rounded steering calculations down, making aeroplanes turn faster to one side or the other. Repaired by default;
+- **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. (Off by default)
 - **End a flight**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
 _Controls_
