@@ -17,30 +17,28 @@ Sky** on a modern Windows installation without the need to install DOSBox. You
 need your own copy of the original game, which can be bought on
 [GOG](https://www.gog.com/game/knights_of_the_sky) or
 [Steam](https://store.steampowered.com/app/347270). The original programs run
-inside a small PC emulation layer, shared with the other Enhanced projects:
-[ZWZ.DOS.Enhanced.Core](https://github.com/Zwarteziel/ZWZ.DOS.Enhanced.Core).
-SDL3 handles the window, scaling, sound and controllers.
+inside a small PC emulation layer, shared with my other Enhanced projects. SDL3
+handles the window, scaling, sound and controllers.
 
 ## What's enhanced
 
 _Graphics_
-- **High-resolution 3D view**: The view outside is drawn again at 1280 x 800 from the game's own 3D points, in all views and in the replays. The cockpit, the map and the texts keep their own pixels. On by default (`hires=4`; Ctrl+F4).
-- **Smooth motion**: The game draws 20 pictures a second. The aeroplanes and the view now move at 60, while the flight model still makes the same 20 steps with the same results. The picture is up to 33 ms later than in the original. On by default (`smooth=1`).
-- **Landscape colours**: Softer earth, sea and field colours instead of the hard EGA ones. The cockpit and the menus are unchanged. On by default (`colours=1`).
-- **Ground dots**: An addition that is not in the original. Small dark points on the grass and the sea show your height, speed and bank. Only with the high-resolution view; off by default (Ctrl+D or `ground_dots=1`). `ground_dots_spacing=` sets the distance between them.
-- **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging 0.83. Ctrl+F6 turns it off for the sharpest picture.
+- **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels. (On by default, use Ctrl+F4 or the .ini to switch);
+- **Smooth motion**: Aeroplanes and the camera now move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as before. (On by default, use `smooth=1` or `=0`);
+- **Landscape colours**: Instead of the hard EGA colors, the sky, sea and fields use softer equivalents. The cockpit and the menus are unchanged. (On by default, use `colours=1` or `=0`);
+- **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank. (Off by default, use Ctrl+D, `ground_dots=1` or`=0`. Only in high-res mode);
+- **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging 0.83. (On by default, use Ctrl+F6 to switch);
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
 
 _Sound_
 - **AdLib music and sound effects**: Emulated with Nuked-OPL3. This is the default.
-- **Roland MT-32**: Music, guns and engine through the game's own MT-32 driver (`music=mt32`), emulated with Munt (you need the ROM files) or on a real MT-32 (`mt32_device=`). A mistake in the driver that silenced the engine in level flight is repaired.
+- **Restored Roland MT-32 sound**: Emulated with Munt (you need the ROM files) or on a real MT-32 device. (Use `music=mt32` with `mt32_device=emulated` or `=[port]`).  A bug in the original game that silenced the engine in level flight is repaired.
 
 _Gameplay_
-- **Pace of the time**: The original runs faster on a faster PC. `flight_speed=75` (default) sets the pace; Ctrl+F11 and Ctrl+F12 change it while you fly. The title screen and the instant replay, which used to flash by, also run at a normal speed.
-- **Straight flight**: The original flight model always rounds down. That made every aeroplane turn away on most headings with the stick let go, and turn faster to one side. Repaired by default; `drift_fix=0` gives exactly the original flight model.
-- **Rotary engines**: The manual says that a rotary engine pulls the aeroplane to one side, but the game never did that. An option adds it for the player's aeroplane: with a Camel you hold against a slow bank to the right, and the nose rises in a left turn and drops in a right one. Off by default (`gyro=1` or Ctrl+G); `gyro_strength=` sets how strong it is.
-- **End a flight**: Press Q twice to go back to the menu without landing.
-- **The last update**: MicroProse's Rev. 2 is applied when you have it, or downloaded if you say yes (see below). Your own files are never changed.
+- **Pace of the time**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed. (Default = 75, Use Ctrl+F11 or +F12, or set `flight_speed=`);
+- **Flight model fix**: The original flight model rounded steering calculations down, making aeroplanes turn faster to one side or the other. Repaired by default; (Set `drift_fix=0` to restore the original flight model.
+- **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. Off by default (use Ctrl+G, `gyro=1` or `=0`).
+- **End a flight**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
 _Controls_
 - **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. The joystick calibration and the questions at the start are answered for you.
@@ -48,7 +46,11 @@ _Controls_
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
 - **Manual at hand**: F1 on the screen with the squadron insignia opens your own `Manual.pdf` at the right page.
 
-Almost all of this can be turned on or off in the ini file or with hotkeys.
+_Fixes for te Steam-version_
+- **The last update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
+- **Copy-protection help**: Copy protection in the GOG-version is disabled, while the Steam-version makes you look up Squadron insignia. Pressing F1 during that screen pulls up the manual at the appropriate section.
+
+Almost all of these options can be turned on or off in the ini file or with hotkeys. See the .ini file for more elaborate information and additional settings.
 
 ## Installation
 
