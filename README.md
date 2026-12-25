@@ -23,7 +23,7 @@ handles the window, scaling, sound and controllers.
 
 _Graphics_
 - **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
-- **Smooth motion**: Aeroplanes and the camera now move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as before.
+- **Smooth motion**: Panes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original.
 - **Landscape colours**: Instead of the hard EGA colors the sky, sea and fields use softer equivalents. Cockpit and menus are unchanged.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging 0.83.
