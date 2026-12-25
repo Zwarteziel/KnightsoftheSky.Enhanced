@@ -42,6 +42,7 @@ _Gameplay_
 _Controls_
 - **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you.
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
+- **Mouse navigation**: Options in menus can now be clicked with a mouse pointer.
 
 _Fixes for the Steam-version_
 - **Auto update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
