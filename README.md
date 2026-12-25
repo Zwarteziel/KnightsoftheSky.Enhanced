@@ -7,7 +7,7 @@ Version 1.0.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
-the British, French or Germans over the Western Front, from the spring of 1916 to
+the British or French over the Western Front, from the spring of 1916 to
 the winter of 1918, in aircraft such as the Sopwith Camel, the Nieuport 17 and the
 Spad 13. You take on patrols and balloons, follow the rumours about Immelmann,
 Boelcke and Von Richthofen, and try to become the Ace of Aces.
