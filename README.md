@@ -1,3 +1,6 @@
+<img width="1280" height="960" alt="KOTS-Enhanced 2026-12-25 16-00-34-80" src="https://github.com/user-attachments/assets/634fdc0b-ba3e-4231-a589-8dab82944be3" />
+
+
 # Knights of the Sky Enhanced
 
 Version 1.0.0
