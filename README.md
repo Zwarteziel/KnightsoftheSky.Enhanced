@@ -35,7 +35,7 @@ _Sound_
 
 _Gameplay_
 - **Pace of the time**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
-- **Flight model fix**: The original flight model rounded steering calculations down, making aeroplanes turn faster to one side or the other. Repaired by default;
+- **Flight model fix**: The original flight model rounded steering calculations down, making planes turn faster to one side or the other.
 - **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. (Off by default)
 - **End a flight**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
