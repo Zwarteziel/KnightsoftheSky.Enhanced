@@ -1,0 +1,89 @@
+/* Knights of the Sky Enhanced - shared between the files of the game code.
+ * GPL-3.0-or-later. */
+#ifndef KOTS_H
+#define KOTS_H
+#include <stdio.h>
+#include "game.h"
+#include "machine.h"
+
+/* patch.c: Rev. 2 from the player's own KOTS.ZIP */
+enum { KOTS_UNKNOWN, KOTS_REV1, KOTS_REV2, KOTS_REV2_PATCHED, KOTS_REV2_FLIGHT };
+uint32_t crc_dos(Machine *m, const char *name);       /* CRC-32 of a file as the game sees it, 0 = not there */
+int kots_patch(Machine *m, char *note, size_t n);
+
+/* offer.c: asks the player and fetches kots.zip. NULL = no (n = 0) or it
+ * failed (n = -1); kots_offer_failed then says so */
+extern int offer_update;
+uint8_t *kots_offer(size_t *n);
+void kots_offer_failed(const char *gamedir);
+
+/* manual.c: F1 opens the manual at the question about the insignia */
+void manual_ini_write(FILE *f);
+int manual_ini_read(const char *k, const char *v);
+void manual_program(Machine *m, const char *name);
+void manual_look(Machine *m);
+int manual_key(Machine *m, int down, int repeat);
+void list_hook(Machine *m);
+int list_key(Machine *m, int sc, int down);
+int list_pad(Machine *m, int button, int down);
+
+/* smooth.c: pictures in between the game's own 20 per second */
+extern int smooth_on;
+extern int round_ticks;     /* timer ticks per round of the flight model: 3 = the original on a fast PC */
+int smooth_end_flight(Machine *m);   /* the flight ends at the next round, as after a landing; 0 = not possible now */
+extern int rudder_key;      /* scancode of the rudder key held, 0 = none */
+#define SMOOTH_HOOKS 5       /* hooks 0-4 are smooth.c's */
+void smooth_attach(Machine *m, uint16_t load_seg);   /* FLIGHT.EXE was loaded */
+void smooth_detach(Machine *m);
+void smooth_look(Machine *m);
+void smooth_hook(Machine *m, int k);
+uint32_t smooth_base(void);                          /* the flight program's code once found, else 0 */
+int smooth_still(const Machine *m);                  /* in the flight program, but not flying: a menu, the map */
+uint16_t smooth_records(void);                       /* and the table of aeroplanes in its data */
+
+/* gyro.c: the pull of a rotary engine */
+#define GYRO_HOOK SMOOTH_HOOKS
+extern int gyro_on, gyro_strength;
+const char *gyro_status(void);
+void gyro_look(Machine *m, uint32_t base);
+void gyro_hook(Machine *m, uint32_t base, uint16_t obj);
+
+/* exact.c: the flight model without its drift */
+#define EXACT_HOOK (GYRO_HOOK + 1)
+#define EXACT_HOOKS 4
+extern int drift_fix;
+void exact_look(Machine *m, uint32_t turn);
+void exact_turn(const uint8_t *rec, int yaw, int pitch, int roll);
+void exact_hook(Machine *m, int k, int on);
+int flight_alone(Machine *m, uint32_t base);         /* in flight and not head to head */
+
+/* title.c: the pace of the aeroplanes on the title screen */
+void title_attach(Machine *m, uint16_t load_seg);
+void title_detach(Machine *m);
+void title_look(Machine *m);
+void title_hook(Machine *m);
+
+int list_click(int x, int y);                         /* manual.c */
+/* mouse.c: the mouse in the menus */
+void mouse_program(Machine *m, const char *name);
+void mouse_look(Machine *m);
+void mouse_hook(Machine *m, int k);
+int mouse_menu(const Machine *m);
+void mouse_at(Machine *m, double fx, double fy, int buttons);
+
+/* mt32.c: the Roland MT-32 */
+#define LIST_HOOK (EXACT_HOOK + EXACT_HOOKS)          /* manual.c */
+#define MOUSE_HOOK (LIST_HOOK + 1)                     /* mouse.c, 2 */
+#define MT32_HOOK (MOUSE_HOOK + 2)
+void mt32_ini_write(FILE *f);
+int mt32_ini_read(const char *k, const char *v);
+int mt32_start(const Config *c);
+void mt32_setup(Machine *m);
+void mt32_look(Machine *m);
+void mt32_hook(Machine *m);
+
+#define DOTS_SPACING 200                              /* feet between the ground dots */
+/* hires.c: the 3D view at up to 1280 x 800 */
+void hires_look(Machine *m, uint32_t base);
+void hires_hook(Machine *m, int k);                  /* hooks MT32_HOOK + 1 and up */
+#endif
