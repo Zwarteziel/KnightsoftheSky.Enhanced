@@ -1,5 +1,4 @@
-<img width="1280" height="960" alt="KOTS-Enhanced 2026-12-25 16-00-34-80" src="https://github.com/user-attachments/assets/634fdc0b-ba3e-4231-a589-8dab82944be3" />
-
+<img width="1280" height="960" alt="KOTS-Enhanced 2026-12-25 20-29-07-13" src="https://github.com/user-attachments/assets/0b0c6c5e-d659-4a50-b57c-76974817a001" />
 
 # Knights of the Sky Enhanced
 
@@ -8,9 +7,9 @@ Version 1.0.0
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
 the British or French over the Western Front, from the spring of 1916 to
-the winter of 1918, in aircraft such as the Sopwith Camel, the Nieuport 17 and the
-Spad 13. You take on patrols and balloons, follow the rumours about Immelmann,
-Boelcke and Von Richthofen, and try to become the Ace of Aces.
+the winter of 1918, in aircraft such as the Sopwith Camel and the Spad 13. You
+take on patrols and balloons, follow the rumours about Immelmann, Boelcke and
+Von Richthofen, and try to become the Ace of Aces.
 
 Knights of the Sky Enhanced lets you play the MS-DOS version of **Knights of the
 Sky** on a modern Windows installation without the need to install DOSBox. You
@@ -135,6 +134,11 @@ days or weeks to get back.
 - The high-resolution view, smooth motion and the other changes to the flight
   need Rev. 2. Without the update, version 459.01 runs as the original.
 - With the CRT shader the high-resolution picture shows at most 400 lines.
+
+##
+<img width="1280" height="960" alt="KOTS-Enhanced 2026-12-25 20-24-52-46" src="https://github.com/user-attachments/assets/ff2eef53-d813-4f08-87f0-8229903a20c6" />
+
+
 
 ## Building from source
 
