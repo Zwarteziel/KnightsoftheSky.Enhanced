@@ -37,13 +37,13 @@ _Gameplay_
 - **Pace of the time**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
 - **Flight model fix**: The original flight model rounded steering calculations down, making planes turn faster to one side or the other.
 - **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. (Off by default)
-- **End a flight**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
+- **End flights**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
 _Controls_
 - **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you.
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
 
-_Fixes for te Steam-version_
+_Fixes for the Steam-version_
 - **Auto update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
 - **Copy-protection help**: Copy protection in the GOG-version is disabled, while the Steam-version makes you look up Squadron insignia. Pressing F1 during that screen pulls up the manual at the appropriate section.
 
