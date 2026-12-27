@@ -82,8 +82,15 @@ void mt32_setup(Machine *m);
 void mt32_look(Machine *m);
 void mt32_hook(Machine *m);
 
+/* world.c: the landscape further away */
+#define WORLD_HOOK (MT32_HOOK + 1)
+#define WORLD_HOOKS 6
+extern int far_detail, view_distance;
+void world_look(Machine *m, uint32_t base);
+void world_hook(Machine *m, int k);
+
 #define DOTS_SPACING 200                              /* feet between the ground dots */
 /* hires.c: the 3D view at up to 1280 x 800 */
 void hires_look(Machine *m, uint32_t base);
-void hires_hook(Machine *m, int k);                  /* hooks MT32_HOOK + 1 and up */
+void hires_hook(Machine *m, int k);                  /* hooks WORLD_HOOK + WORLD_HOOKS and up */
 #endif

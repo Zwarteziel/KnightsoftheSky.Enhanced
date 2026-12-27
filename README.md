@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.0.0
+Version 1.1.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -25,6 +25,8 @@ _Graphics_
 - **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
 - **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original.
 - **Landscape colours**: Instead of the hard EGA colors the sky, sea and fields use softer equivalents.
+- **See further**: The original draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible. `view_distance=0` gives the original.
+- **Trees at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape. `far_detail=0` gives the original.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
@@ -52,7 +54,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.0.0.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.1.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 

@@ -65,7 +65,7 @@ typedef struct {
 } Frame;
 
 enum { K_EDGE, K_FILL, K_MAKE, K_DOTPOS, K_DOT, K_SHADE, K_SHADED, K_ALL, K_BANDS, K_COLOUR, K_LINE, K_SHOW, K_SHOWN, NK };
-#define K0 (MT32_HOOK + 1)                 /* smooth.c and mt32.c have the first ones */
+#define K0 (WORLD_HOOK + WORLD_HOOKS)                 /* smooth.c and mt32.c have the first ones */
 
 typedef struct {
     int found;                             /* 1 = attached, -1 = not this program */

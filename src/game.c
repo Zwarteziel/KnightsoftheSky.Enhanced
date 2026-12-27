@@ -15,7 +15,7 @@
 #include "icon.inc"
 
 static int colours = 1;
-static int speed = 75;       /* flight_speed= */
+static int speed = 60;       /* flight_speed= */
 static int in_flight;
 static double quit_t;        /* when Q was pressed the first time */
 
@@ -39,7 +39,7 @@ enum { PAD_X = 2, PAD_Y = 3, PAD_BACK = 4, PAD_START = 6, PAD_LB = 9, PAD_RB = 1
 static void defaults(Config *c) {
     c->sound = 1;
     c->hires = 4;
-    set_speed(75);
+    set_speed(60);
     strcpy(c->pad[PAD_X], "O");          /* engine on/off */
     strcpy(c->pad[PAD_Y], "U");          /* free a jammed gun */
     strcpy(c->pad[PAD_BACK], "SPACE");   /* map */
@@ -86,7 +86,7 @@ static void ini_write(FILE *f, const Config *c) {
         "smooth=%d\n"
         "; Speed of the flight in percent: 100, 75, 60, 50, 43 or 38. The game runs\n"
         "; faster on a faster PC, up to 100 (a 386 or better). For comparison: a 286\n"
-        "; at 8 MHz comes to about 35, a fast 286 to about 60. Default 75. Ctrl+F11 and\n"
+        "; at 8 MHz comes to about 35, a fast 286 to about 60. Default 60. Ctrl+F11 and\n"
         "; Ctrl+F12 change it while you fly. Leave mips at 40\n"
         "flight_speed=%d\n"
         "; Colours of the landscape: 1 = softer earth, sea and field colours instead of\n"
@@ -103,7 +103,13 @@ static void ini_write(FILE *f, const Config *c) {
         "; aeroplane flies straight on every heading, and turns as fast to the left as to\n"
         "; the right (default). Speed and climb no longer depend on the heading either.\n"
         "; 0 = the original, which drifts\n"
-        "drift_fix=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix);
+        "drift_fix=%d\n"
+        "; Trees, houses and other objects keep their full shape at a distance: 1 = yes\n"
+        "; (default), 0 = the original, where far trees are three sticks\n"
+        "far_detail=%d\n"
+        "; See further: 1 = more of the land, and trees, houses and aerodromes at up to\n"
+        "; about twice the distance (default), 0 = the original\n"
+        "view_distance=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance);
     fprintf(f,
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
@@ -116,6 +122,8 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "smooth")) { smooth_on = atoi(v) != 0; return 1; }
     if (!strcmp(k, "flight_speed")) { set_speed(atoi(v)); return 1; }
     if (!strcmp(k, "drift_fix")) { drift_fix = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "far_detail")) { far_detail = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "view_distance")) { view_distance = atoi(v) != 0; return 1; }
     if (!strcmp(k, "gyro_strength")) { gyro_strength = atoi(v); if (gyro_strength < 0) gyro_strength = 0; if (gyro_strength > 300) gyro_strength = 300; return 1; }
     if (!strcmp(k, "gyro")) { gyro_on = atoi(v) != 0; return 1; }
     if (!strcmp(k, "colours")) { colours = atoi(v) != 0; return 1; }
@@ -186,7 +194,7 @@ static void recolour(Machine *m) {
 
 extern const GameView kots_view;
 
-static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
+static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
     else if (k >= EXACT_HOOK && k < EXACT_HOOK + EXACT_HOOKS) exact_hook(m, k - EXACT_HOOK, flight_alone(m, smooth_base()));
     else if (!in_flight) title_hook(m); else if (k < SMOOTH_HOOKS) smooth_hook(m, k); else hires_hook(m, k); }
 
@@ -197,6 +205,7 @@ static int tick(Machine *m) {
     mouse_look(m);
     if (in_flight) smooth_look(m); else title_look(m);
     gyro_look(m, in_flight ? smooth_base() : 0);
+    world_look(m, in_flight ? smooth_base() : 0);
     hires_look(m, in_flight ? smooth_base() : 0);
     recolour(m);
     return 0;
