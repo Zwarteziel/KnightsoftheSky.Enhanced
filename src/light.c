@@ -11,7 +11,7 @@
  * cockpit is a little darker. At 320 x 200 only the colours that the cockpit
  * does not use are changed, without sun and haze.
  *
- * The haze in the distance can be switched off for every hour. By day it is
+ * The haze in the distance can be switched off. By day it is
  * the only change, and without it the picture is the game's own.
  *
  * Only what is seen changes. The sun is in the east (+x) or in the west. */
@@ -37,10 +37,10 @@ static const Hour hours[] = {
     {{{.90f, .45f, .24f}, {.82f, .40f, .28f}, {.68f, .35f, .34f}, {.52f, .31f, .38f}, {.38f, .28f, .41f}, {.27f, .25f, .42f}, {.17f, .20f, .38f}},
      {.62f, .36f, .32f}, {1.f, .58f, .20f}, {.55f, .49f, .58f}, {.68f, .58f, .62f}, {.78f, .50f, .50f}, .72f, 14000, .74f, 3.0f, .85f},
 };
-static int wanted = DAY, now = DAY, hazy[3] = {1, 1, 1};
+static int wanted = DAY, now = DAY, hazy = 1;
 static uint32_t day[256], *table[256], of_table[256]; static uint8_t built[256]; static int of_hour;
 
-int light_on(void) { return now * 2 + hazy[now]; }
+int light_on(void) { return now * 2 + hazy; }
 const uint32_t *light_day(const Machine *m) { (void)m; return day; }
 
 static float ch(uint32_t c, int i) { return (float)(c >> (i * 8) & 255) / 255; }
@@ -82,7 +82,7 @@ const uint32_t *light_table(const Machine *m, int col) {
     return table[col];
 }
 
-int light_haze(double dist, int cloud) { return !hazy[now] ? 0 : (int)((1 - exp(-dist / hours[now].haze)) * (cloud ? .5 : 1) * (HAZES - 1) + .5); }
+int light_haze(double dist, int cloud) { return !hazy ? 0 : (int)((1 - exp(-dist / hours[now].haze)) * (cloud ? .5 : 1) * (HAZES - 1) + .5); }
 
 void light_ray(const double *d, double height, float *glow, float *haze) {
     const Hour *h = &hours[now];
@@ -94,7 +94,7 @@ void light_ray(const double *d, double height, float *glow, float *haze) {
     *glow = c * c * c * (GLOWS - 1);
     y *= l;
     float e = y < -1e-5f ? (float)height / (-y * h->haze) : 99;
-    *haze = !hazy[now] ? 0 : (e > 12 ? 1 : 1 - expf(-e)) * (HAZES - 1);
+    *haze = !hazy ? 0 : (e > 12 ? 1 : 1 - expf(-e)) * (HAZES - 1);
 }
 
 void light_cockpit(uint32_t *px, int n) {
@@ -164,13 +164,12 @@ void light_ini_write(FILE *f) {
         "; or random = one of these three for every flight. Ctrl+T switches it. At its\n"
         "; best with the high-resolution 3D view; it only changes what you see\n"
         "time_of_day=%s\n"
-        "; Haze in the distance, for each time of day: 1 = on (default), 0 = off. Only\n"
-        "; with the high-resolution 3D view\n"
-        "haze_day=%d\nhaze_dawn=%d\nhaze_dusk=%d\n", ini_name[wanted], hazy[DAY], hazy[DAWN], hazy[DUSK]);
+        "; Haze in the distance: 1 = on (default), 0 = off. Only with the high-resolution\n"
+        "; 3D view\n"
+        "haze=%d\n", ini_name[wanted], hazy);
 }
 int light_ini_read(const char *k, const char *v) {
-    for (int i = 0; i < 3; i++)
-        if (!strncmp(k, "haze_", 5) && !strcmp(k + 5, ini_name[i])) { hazy[i] = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "haze")) { hazy = atoi(v) != 0; return 1; }
     if (strcmp(k, "time_of_day")) return 0;
     wanted = DAY;
     for (int i = 0; i < 4; i++) if (!strcmp(v, ini_name[i])) wanted = i;
