@@ -104,6 +104,13 @@ extern int far_detail, view_distance;
 void world_look(Machine *m, uint32_t base);
 void world_hook(Machine *m, int k);
 
+/* light.c: the time of day */
+void light_flight(void);
+void light_next(int in_flight);
+void light_palette(Machine *m, int in_flight);
+void light_ini_write(FILE *f);
+int light_ini_read(const char *k, const char *v);
+
 #define DOTS_SPACING 200                              /* feet between the ground dots */
 /* hires.c: the 3D view at up to 1280 x 800 */
 void hires_look(Machine *m, uint32_t base);

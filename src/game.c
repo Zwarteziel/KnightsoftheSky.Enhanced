@@ -54,7 +54,8 @@ static void defaults(Config *c) {
     strcpy(c->stk[3], "2/1");
 }
 
-/* Ctrl+G: the gyroscope of rotary engines on / off.
+/* Ctrl+T: the time of day.
+ * Ctrl+G: the gyroscope of rotary engines on / off.
  * Ctrl+F11 / Ctrl+F12: slower / faster (the core would change the speed of
  * the processor, which is no use here) */
 static int key(Machine *m, int sdl, int down, int repeat, int mods) {
@@ -64,6 +65,10 @@ static int key(Machine *m, int sdl, int down, int repeat, int mods) {
         gyro_on = !gyro_on;
         host_ini_set("game", "gyro", gyro_on ? "1" : "0");
         host_status(gyro_status());
+        return 1;
+    }
+    if (sdl == 23 && (mods & 0xC0) && !(mods & 0x303)) {   /* Ctrl+T */
+        if (down && !repeat) light_next(in_flight);
         return 1;
     }
     if ((sdl != 68 && sdl != 69) || !(mods & 0xC0)) return 0;   /* SDL_SCANCODE_F11, F12; SDL_KMOD_CTRL */
@@ -114,6 +119,7 @@ static void ini_write(FILE *f, const Config *c) {
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
         "offer_update=%d\n", offer_update);
+    light_ini_write(f);
     manual_ini_write(f);
     mt32_ini_write(f);
 }
@@ -128,6 +134,7 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "gyro")) { gyro_on = atoi(v) != 0; return 1; }
     if (!strcmp(k, "colours")) { colours = atoi(v) != 0; return 1; }
     if (!strcmp(k, "offer_update")) { offer_update = atoi(v) != 0; return 1; }
+    if (light_ini_read(k, v)) return 1;
     if (manual_ini_read(k, v)) return 1;
     return mt32_ini_read(k, v);
 }
@@ -166,6 +173,7 @@ static void program_loaded(Machine *m, const char *name, uint16_t seg) {
     title_detach(m);
     manual_program(m, name);
     mouse_program(m, name);
+    if (in_flight) light_flight();
     if (in_flight) smooth_attach(m, seg); else smooth_detach(m);
     if (!strcmp(name, "TITLE.EXE")) title_attach(m, seg);
 }
@@ -208,6 +216,7 @@ static int tick(Machine *m) {
     world_look(m, in_flight ? smooth_base() : 0);
     hires_look(m, in_flight ? smooth_base() : 0);
     recolour(m);
+    light_palette(m, in_flight);
     return 0;
 }
 

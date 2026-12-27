@@ -44,16 +44,18 @@
 #include "dots.h"
 #include "game.h"
 #include "kots.h"
+#include "light.h"
 
 #define MAX_ITEMS 4096
 #define MAX_EDGES 24576
 #define NREC 1024                 /* edge records per table */
 #define ANY 0x100
+#define GROUND 255
 #define NEAR_Z 65536.0            /* the game cuts edges off at this depth */
 
-typedef struct { double x0, y0, x1, y1; uint8_t ok, cut, gnd; } Edge;   /* gnd = lies on the ground: 1 a field, the sea.., 2 the ground itself; cut: 1 = the first, 2 = the second end was cut off */
+typedef struct { double x0, y0, x1, y1; uint8_t ok, cut, gnd; float dist; } Edge;   /* gnd = lies on the ground: 1 a field, the sea.., 2 the ground itself; cut: 1 = the first, 2 = the second end was cut off; dist = how far away, in units, 0 = not known */
 enum { IT_POLY, IT_LINE, IT_DOT, IT_ALL };
-typedef struct { uint8_t kind, col, gnd; uint32_t first; int n; } Item;
+typedef struct { uint8_t kind, col, gnd; uint32_t first; int n; float dist; } Item;
 typedef struct { int ok; double x, y, z, r[9], f, ox, oy; int fix; double q[9], d[3]; } Cam;   /* fix: see camera() */
 typedef struct {
     int ok; uint64_t serial;
@@ -76,10 +78,12 @@ typedef struct {
     Edge rec[NREC], side[NREC];
     uint32_t first;                        /* edges of the polygon being built */
     double cutp[4][2]; int ncut;
-    uint8_t col; double dx, dy; int dot_ok;
+    uint8_t col; double dx, dy, dz; int dot_ok;
+    uint8_t *haze; int map_light; float *glow_at, *haze_at;   /* see light.h: per pixel, GROUND = as far as the ground is there; per corner of the game's pixels */
     uint64_t frames, full;
     uint8_t *map, *gmap; size_t map_size;       /* gmap: gnd of what is there, for the dots */ uint64_t map_serial; int map_n;
     double *lo, *hi; int span;
+    uint8_t keep[64000];                   /* pixels that were changed on the screen itself, or are not 3D */
     uint8_t *mask; size_t mask_size;       /* where dots may go in this picture */
     uint32_t low[320 * 200];
 } Hires;
@@ -171,8 +175,9 @@ static void add_edge(Hires *h, const Edge *e) {
 static void add_item(Hires *h, int kind, int col, uint32_t first) {
     Frame *f = h->cur;
     uint8_t gnd = 3;
-    for (uint32_t i = first; i < (uint32_t)f->ne; i++) gnd &= f->ed[i].gnd;
-    if (f->ni < MAX_ITEMS) f->it[f->ni++] = (Item){(uint8_t)kind, (uint8_t)col, gnd, first, f->ne - (int)first}; else h->full++;
+    float dist = 0; int nd = 0;
+    for (uint32_t i = first; i < (uint32_t)f->ne; i++) { gnd &= f->ed[i].gnd; if (f->ed[i].dist > 0) { dist += f->ed[i].dist; nd++; } }
+    if (f->ni < MAX_ITEMS) f->it[f->ni++] = (Item){(uint8_t)kind, (uint8_t)col, gnd, first, f->ne - (int)first, nd ? dist / (float)nd : 0}; else h->full++;
     h->first = (uint32_t)f->ne; h->ncut = 0;
 }
 static void add_single(Hires *h, int kind, int col, const Edge *e) {
@@ -197,7 +202,7 @@ static void make_edge(Hires *h, Machine *m, CPU *c, uint32_t ds) {
     uint16_t v[2] = {CPU_W(c, DI), CPU_W(c, BX)};
     for (int i = 0; i < 2; i++)
         for (int k = 0; k < 3; k++) p[i][k] = rd32(m, ds + (uint16_t)(h->v_pts + v[i] * 2 + k * 4));
-    e->ok = 0; e->cut = 0; e->gnd = 0;
+    e->ok = 0; e->cut = 0; e->gnd = 0; e->dist = 0;
     const Cam *cm = &h->cur->cam;
     for (int i = 0; i < 2; i++) refine(cm, p[i]);
     if (cm->ok) {
@@ -217,6 +222,7 @@ static void make_edge(Hires *h, Machine *m, CPU *c, uint32_t ds) {
         }
     e->x0 = 256 * p[0][0] / p[0][2] + ox; e->y0 = 256 * p[0][1] / p[0][2] + oy;
     e->x1 = 256 * p[1][0] / p[1][2] + ox; e->y1 = 256 * p[1][1] / p[1][2] + oy;
+    if (cm->ok) e->dist = (float)((p[0][2] + p[1][2]) / 2 / 32768 / cm->f);
     e->ok = 1;
 }
 
@@ -332,6 +338,7 @@ void hires_hook(Machine *m, int k) {
         refine(&h->cur->cam, p);
         h->dot_ok = p[2] >= NEAR_Z;
         if (h->dot_ok) {
+            h->dz = h->cur->cam.ok ? p[2] / 32768 / h->cur->cam.f : 0;
             h->dx = 256 * p[0] / p[2] + (int16_t)rd16(m, ds + h->v_org);
             h->dy = 256 * p[1] / p[2] + (int16_t)rd16(m, ds + h->v_org + 2);
         }
@@ -340,7 +347,7 @@ void hires_hook(Machine *m, int k) {
     case K_DOT: {
         double x = (int16_t)rd16(m, sp + 4), y = (int16_t)rd16(m, sp + 6);
         if (h->dot_ok && fabs(h->dx - x) < 1.5 && fabs(h->dy - y) < 1.5) { x = h->dx; y = h->dy; }
-        Edge t = {x, y, x, y, 1, 0, 0};
+        Edge t = {x, y, x, y, 1, 0, 0, h->dot_ok ? (float)h->dz : 0};
         add_single(h, IT_DOT, rd16(m, sp + 8), &t);
         h->dot_ok = 0;
         break;
@@ -378,7 +385,7 @@ static void span_edge(Hires *h, double x0, double y0, double x1, double y1, int 
 /* thin = the least thickness: the game draws everything at least one of its
  * pixels thick; without this, an aeroplane far away or a wing seen from its
  * edge would be harder to see than in the original */
-static void paint(Hires *h, uint8_t *map, uint8_t *gmap, int W_, int H, int top, int bot, uint8_t col, uint8_t gnd, double thin) {
+static void paint(Hires *h, uint8_t *map, uint8_t *gmap, int W_, int H, int top, int bot, uint8_t col, uint8_t gnd, uint8_t haze, double thin) {
     int more = (int)thin - (bot - top + 1);
     if (bot >= top && more > 0) {
         double a = 1e30, b = -1e30;
@@ -394,7 +401,7 @@ static void paint(Hires *h, uint8_t *map, uint8_t *gmap, int W_, int H, int top,
         if (b >= a && b - a < thin - 1) { double c = (a + b) / 2; a = c - (thin - 1) / 2; b = c + (thin - 1) / 2; }
         if (!(b >= 0) || !(a < W_)) continue;
         int xa = a < 0 ? 0 : (int)a, xb = b >= W_ ? W_ - 1 : (int)b;
-        if (xb >= xa) { memset(map + (size_t)y * W_ + xa, col, (size_t)(xb - xa + 1)); memset(gmap + (size_t)y * W_ + xa, gnd, (size_t)(xb - xa + 1)); }
+        if (xb >= xa) { memset(map + (size_t)y * W_ + xa, col, (size_t)(xb - xa + 1)); memset(gmap + (size_t)y * W_ + xa, gnd, (size_t)(xb - xa + 1)); if (haze != 254) memset(h->haze + (size_t)y * W_ + xa, haze, (size_t)(xb - xa + 1)); }
     }
 }
 
@@ -402,7 +409,7 @@ static void paint(Hires *h, uint8_t *map, uint8_t *gmap, int W_, int H, int top,
 static int draw(Hires *h, const Frame *f, int n) {
     int W_ = (f->x1 - f->x0 + 1) * n, H = (f->y1 - f->y0 + 1) * n;
     size_t need = (size_t)W_ * H;
-    if (need > h->map_size) { free(h->map); free(h->gmap); h->map = malloc(need); h->gmap = malloc(need); h->map_size = h->map && h->gmap ? need : 0; if (!h->map_size) return 0; }
+    if (need > h->map_size) { free(h->map); free(h->gmap); free(h->haze); h->map = malloc(need); h->gmap = malloc(need); h->haze = malloc(need); h->map_size = h->map && h->gmap && h->haze ? need : 0; if (!h->map_size) return 0; }
     if (H > h->span) {
         free(h->lo); free(h->hi);
         h->lo = malloc((size_t)H * sizeof(double)); h->hi = malloc((size_t)H * sizeof(double));
@@ -411,11 +418,13 @@ static int draw(Hires *h, const Frame *f, int n) {
     if (!h->map || !h->span) return 0;
     for (int y = 0; y < H; y++) { h->lo[y] = 1e30; h->hi[y] = -1e30; }
     memset(h->map, 0, need); memset(h->gmap, 0, need);
+    int light = light_on();
+    if (light) memset(h->haze, GROUND, need);
     double ax = 0.5 - f->x0, ay = 0.5 - f->y0;    /* the game's pixel x covers x - 0.5 .. x + 0.5 */
     for (int i = 0; i < f->ni; i++) {
         const Item *it = &f->it[i];
         int top = H, bot = -1;
-        if (it->kind == IT_ALL) { memset(h->map, it->col, need); memset(h->gmap, 2, need); continue; }
+        if (it->kind == IT_ALL) { memset(h->map, it->col, need); memset(h->gmap, 2, need); if (light) memset(h->haze, GROUND, need); continue; }
         for (int k = 0; k < it->n; k++) {
             const Edge *e = &f->ed[it->first + (uint32_t)k];
             double x0 = (e->x0 + ax) * n, y0 = (e->y0 + ay) * n, x1 = (e->x1 + ax) * n, y1 = (e->y1 + ay) * n;
@@ -426,9 +435,9 @@ static int draw(Hires *h, const Frame *f, int n) {
             double q[4][2] = {{x0 - ux - uy, y0 - uy + ux}, {x1 + ux - uy, y1 + uy + ux}, {x1 + ux + uy, y1 + uy - ux}, {x0 - ux + uy, y0 - uy - ux}};
             for (int j = 0; j < 4; j++) span_edge(h, q[j][0], q[j][1], q[(j + 1) & 3][0], q[(j + 1) & 3][1], H, &top, &bot);
         }
-        paint(h, h->map, h->gmap, W_, H, top, bot, it->col, it->gnd, it->kind == IT_POLY ? 0.5 * n : 1);
+        paint(h, h->map, h->gmap, W_, H, top, bot, it->col, it->gnd, !light ? 254 : it->gnd ? GROUND : (uint8_t)light_haze(it->dist, IS_CLOUD(it->col)), it->kind == IT_POLY ? 0.5 * n : 1);
     }
-    h->map_serial = f->serial; h->map_n = n;
+    h->map_serial = f->serial; h->map_n = n; h->map_light = light;
     return 1;
 }
 
@@ -449,6 +458,58 @@ static void dot_emit(void *v, double wx, double wz, double r, double alpha) {
 static int is_water(uint32_t c) {
     int r = c & 0xFF, g = (c >> 8) & 0xFF, b = (c >> 16) & 0xFF;
     return b > r + 40 && b > g + 30;
+}
+
+/* The light at one row of corners of the game's pixels */
+static void light_row(const Frame *f, double y, float *glow, float *haze) {
+    const Cam *k = &f->cam;
+    double Y = -(y - 0.5 - k->oy) / 96 * k->f;
+    for (int i = 0; i <= f->x1 - f->x0 + 1; i++) {
+        double X = (f->x0 + i - 0.5 - k->ox) / 128 * k->f, d[3];
+        for (int j = 0; j < 3; j++) d[j] = X * k->r[j * 3] + Y * k->r[j * 3 + 1] - k->r[j * 3 + 2];
+        light_ray(d, k->y, glow + i, haze + i);
+    }
+}
+
+/* the picture by dawn or dusk: the 3D view from the tables of light.c, in
+ * between the corners by interpolation; the rest a little darker */
+static void lit(Hires *h, Machine *m, const Frame *f, int n, uint32_t *out) {
+    int cols = f->x1 - f->x0 + 1, MW = cols * n, OW = 320 * n;
+    const uint32_t *tab[256] = {0};
+    if (!h->glow_at) { h->glow_at = malloc(2 * 321 * sizeof(float)); h->haze_at = malloc(2 * 321 * sizeof(float)); }
+    if (!h->glow_at || !h->haze_at) return;
+    light_cockpit(h->low, 64000);
+    float *g[2] = {h->glow_at, h->glow_at + 321}, *z[2] = {h->haze_at, h->haze_at + 321};
+    int cam = f->cam.ok;
+    if (cam) light_row(f, f->y0, g[0], z[0]);
+    for (int y = 0; y < 200; y++) {
+        int in = y >= f->y0 && y <= f->y1;
+        if (in && cam) light_row(f, y + 1, g[1], z[1]);
+        for (int k = 0; k < n; k++) {
+            uint32_t *dst = out + (size_t)(y * n + k) * OW;
+            const uint8_t *src = in ? h->map + (size_t)((y - f->y0) * n + k) * MW : NULL, *hz = in ? h->haze + (src - h->map) : NULL;
+            float t = (k + 0.5f) / n;
+            for (int x = 0; x < 320; x++, dst += n) {
+                int i = y * 320 + x, c = x - f->x0;
+                if (!in || c < 0 || c >= cols || h->keep[i]) { for (int j = 0; j < n; j++) dst[j] = h->low[i]; continue; }
+                float g0 = 0, g1 = 0, z0 = 0, z1 = 0;
+                if (cam) {
+                    g0 = g[0][c] + (g[1][c] - g[0][c]) * t; g1 = g[0][c + 1] + (g[1][c + 1] - g[0][c + 1]) * t;
+                    z0 = z[0][c] + (z[1][c] - z[0][c]) * t; z1 = z[0][c + 1] + (z[1][c + 1] - z[0][c + 1]) * t;
+                }
+                float dg = (g1 - g0) / n, dz = (z1 - z0) / n;
+                g0 += dg / 2; z0 += dz / 2;
+                for (int j = 0; j < n; j++, g0 += dg, z0 += dz) {
+                    int s = src[c * n + j] & m->dac_mask, a = hz[c * n + j];
+                    if (!tab[s]) tab[s] = light_table(m, s);
+                    uint32_t p = tab[s][(a == GROUND ? (int)z0 : a) * GLOWS + (int)g0];
+                    if (m->hires_sources) p = ((p >> 1) & 0x7F7F7F) + 0xFF006000u;
+                    dst[j] = p;
+                }
+            }
+        }
+        if (in && cam) { float *s = g[0]; g[0] = g[1]; g[1] = s; s = z[0]; z[0] = z[1]; z[1] = s; }
+    }
 }
 
 static int compose(void *v, Machine *m, int n, uint32_t *out) {
@@ -474,27 +535,32 @@ static int compose(void *v, Machine *m, int n, uint32_t *out) {
             bad += ((h->low[i] ^ m->palette_rgba[f->buf[i] & m->dac_mask]) & 0xFFFFFF) != 0;
         }
     if (tot < 20 || bad * 20 > tot) return 1;
-    if ((h->map_serial != f->serial || h->map_n != n) && !draw(h, f, n)) return 1;
+    if ((h->map_serial != f->serial || h->map_n != n || h->map_light != light_on()) && !draw(h, f, n)) return 1;
     int MW = (f->x1 - f->x0 + 1) * n, MH = (f->y1 - f->y0 + 1) * n;
     int dots = m->ground_dots && f->cam.ok;
     if (dots && (size_t)MW * MH > h->mask_size) { free(h->mask); h->mask = malloc((size_t)MW * MH); h->mask_size = h->mask ? (size_t)MW * MH : 0; dots = h->mask != NULL; }
     if (dots) memset(h->mask, 0, (size_t)MW * MH);
     uint8_t allow[256];
-    for (int i = 0; dots && i < 256; i++) { int w = is_water(m->palette_rgba[i & m->dac_mask]); allow[i] = w ? m->dots_no_sea ? 0 : 3 : 2; }
-    for (int y = f->y0; y <= f->y1; y++)
+    for (int i = 0; dots && i < 256; i++) { int w = is_water(light_day(m)[i & m->dac_mask]); allow[i] = w ? m->dots_no_sea ? 0 : 3 : 2; }
+    int light = light_on();
+    if (light) {
+        for (int i = 0; i < 64000; i++) h->keep[i] = !f->own[i] || ((h->low[i] ^ m->palette_rgba[f->buf[i] & m->dac_mask]) & 0xFFFFFF);
+        lit(h, m, f, n, out);
+    }
+    for (int y = f->y0; y <= f->y1 && (!light || dots); y++)
         for (int k = 0; k < n; k++) {
             const uint8_t *src = h->map + (size_t)((y - f->y0) * n + k) * MW;
             uint32_t *dst = out + (size_t)(y * n + k) * OW;
             for (int x = f->x0; x <= f->x1; x++) {
                 int i = y * 320 + x;
                 /* a pixel that was changed on the screen itself stays as it is */
-                if (!f->own[i] || ((h->low[i] ^ m->palette_rgba[f->buf[i] & m->dac_mask]) & 0xFFFFFF)) continue;
+                if (light ? h->keep[i] : !f->own[i] || ((h->low[i] ^ m->palette_rgba[f->buf[i] & m->dac_mask]) & 0xFFFFFF)) continue;
                 const uint8_t *s = src + (x - f->x0) * n;
                 if (dots) {
                     size_t at = (size_t)(s - h->map);
                     for (int j = 0; j < n; j++) h->mask[at + j] = (h->gmap[at + j] & allow[s[j]]) != 0;
                 }
-                for (int j = 0; j < n; j++) {
+                for (int j = 0; j < n && !light; j++) {
                     uint32_t p = m->palette_rgba[s[j] & m->dac_mask];
                     if (m->hires_sources) p = ((p >> 1) & 0x7F7F7F) + 0xFF006000u;
                     dst[x * n + j] = p;
@@ -516,7 +582,7 @@ static int compose(void *v, Machine *m, int n, uint32_t *out) {
 static void destroy(void *v) {
     Hires *h = v;
     if (!h) return;
-    free(h->who); free(h->cur); free(h->pend); free(h->shown); free(h->map); free(h->gmap); free(h->mask); free(h->lo); free(h->hi); free(h);
+    free(h->who); free(h->cur); free(h->pend); free(h->shown); free(h->map); free(h->gmap); free(h->haze); free(h->glow_at); free(h->haze_at); free(h->mask); free(h->lo); free(h->hi); free(h);
 }
 static void *create(void) {
     Hires *h = calloc(1, sizeof *h);

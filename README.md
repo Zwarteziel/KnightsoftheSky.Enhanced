@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.1.1
+Version 1.2.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -25,6 +25,7 @@ _Graphics_
 - **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
 - **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original. The instant replay after a victory is just as smooth. The title bar shows the game's own rounds, not the pictures: 12 fps at `flight_speed=60` is normal, with five pictures per round.
 - **Landscape colours**: Instead of the hard EGA colors the sky, sea and fields use softer equivalents.
+- **Time of day**: It was always a sunny afternoon. A flight can now also take place at daybreak or at dusk, with the sun in the east or the west and haze in the distance. Ctrl+T switches between day, dawn, dusk and a random choice for every flight (`time_of_day` in the ini file). It only changes what you see. The default is the original day.
 - **See further**: The original draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible. `view_distance=0` gives the original.
 - **Trees at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape. `far_detail=0` gives the original.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
@@ -54,7 +55,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.1.1.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.2.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 
@@ -113,6 +114,7 @@ Added by Knights of the Sky Enhanced:
 | Ctrl+F9 | Show speed, frame rate and CPU speed in the picture |
 | Ctrl+F10 | Release or capture the mouse in flight |
 | Ctrl+F11 / Ctrl+F12 | Slower / faster flight (saved) |
+| Ctrl+T | Time of day: day, dawn, dusk, random (saved) |
 | Ctrl+G | Pull of a rotary engine on/off |
 
 Q ends the flight as a landing on the spot: in the World War I campaign an
