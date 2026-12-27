@@ -54,7 +54,7 @@
 typedef struct { double x0, y0, x1, y1; uint8_t ok, cut, gnd; } Edge;   /* gnd = lies on the ground: 1 a field, the sea.., 2 the ground itself; cut: 1 = the first, 2 = the second end was cut off */
 enum { IT_POLY, IT_LINE, IT_DOT, IT_ALL };
 typedef struct { uint8_t kind, col, gnd; uint32_t first; int n; } Item;
-typedef struct { int ok; double x, y, z, r[9], f, ox, oy; } Cam;
+typedef struct { int ok; double x, y, z, r[9], f, ox, oy; int fix; double q[9], d[3]; } Cam;   /* fix: see camera() */
 typedef struct {
     int ok; uint64_t serial;
     int x0, y0, x1, y1;                    /* view rectangle, inclusive */
@@ -65,7 +65,7 @@ typedef struct {
 } Frame;
 
 enum { K_EDGE, K_FILL, K_MAKE, K_DOTPOS, K_DOT, K_SHADE, K_SHADED, K_ALL, K_BANDS, K_COLOUR, K_LINE, K_SHOW, K_SHOWN, NK };
-#define K0 (WORLD_HOOK + WORLD_HOOKS)                 /* smooth.c and mt32.c have the first ones */
+#define K0 (REPLAY_HOOK + REPLAY_HOOKS)               /* the other modules have the first ones */
 
 typedef struct {
     int found;                             /* 1 = attached, -1 = not this program */
@@ -182,6 +182,14 @@ static void add_single(Hires *h, int kind, int col, const Edge *e) {
     add_item(h, kind, col, first);
 }
 
+/* A replay is seen through a long lens, and there the game's rounding shows:
+ * a corner p in its camera space becomes q p + d in that of replay.c. */
+static void refine(const Cam *k, double *p) {
+    if (!k->fix) return;
+    double a = p[0], b = p[1], c = p[2];
+    for (int i = 0; i < 3; i++) p[i] = k->q[i * 3] * a + k->q[i * 3 + 1] * b + k->q[i * 3 + 2] * c + k->d[i];
+}
+
 static void make_edge(Hires *h, Machine *m, CPU *c, uint32_t ds) {
     Edge *e = edge_at(h, CPU_W(c, BP));
     if (!e) return;
@@ -191,6 +199,7 @@ static void make_edge(Hires *h, Machine *m, CPU *c, uint32_t ds) {
         for (int k = 0; k < 3; k++) p[i][k] = rd32(m, ds + (uint16_t)(h->v_pts + v[i] * 2 + k * 4));
     e->ok = 0; e->cut = 0; e->gnd = 0;
     const Cam *cm = &h->cur->cam;
+    for (int i = 0; i < 2; i++) refine(cm, p[i]);
     if (cm->ok) {
         e->gnd = 1;
         for (int i = 0; i < 2; i++) {
@@ -211,6 +220,31 @@ static void make_edge(Hires *h, Machine *m, CPU *c, uint32_t ds) {
     e->ok = 1;
 }
 
+static void refiner(Cam *k, const Machine *m, uint32_t ds) {
+    const View *v = replay_view();
+    k->fix = 0;
+    if (!v) return;
+    double g[9], n[9], w[9];                 /* world to camera: the game's (with the lens in it), the new one; the game's inverse */
+    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+        g[i * 3 + j] = (int16_t)rd16(m, ds + (uint16_t)(v->mat + (j * 3 + i) * 2));
+        n[i * 3 + j] = v->r[j * 3 + i] * 32768 * (i == 0 ? 0.5 : i == 1 ? -0.375 : -v->f);
+    }
+    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++)
+        w[j * 3 + i] = g[(i + 1) % 3 * 3 + (j + 1) % 3] * g[(i + 2) % 3 * 3 + (j + 2) % 3] - g[(i + 1) % 3 * 3 + (j + 2) % 3] * g[(i + 2) % 3 * 3 + (j + 1) % 3];
+    double det = g[0] * w[0] + g[1] * w[3] + g[2] * w[6], off[3] = {k->x - v->x, k->y - v->y, k->z - v->z};
+    if (fabs(det) < 1e6) return;
+    for (int i = 0; i < 3; i++) {
+        k->d[i] = 0;
+        for (int j = 0; j < 3; j++) {
+            k->d[i] += n[i * 3 + j] * off[j];
+            k->q[i * 3 + j] = (n[i * 3] * w[j] + n[i * 3 + 1] * w[3 + j] + n[i * 3 + 2] * w[6 + j]) / det;
+        }
+    }
+    memcpy(k->r, v->r, sizeof k->r);
+    k->f = v->f; k->x = v->x; k->y = v->y; k->z = v->z;
+    k->fix = 1;
+}
+
 /* the camera of this picture; the sky and the ground are drawn first */
 static void camera(Hires *h, Machine *m, CPU *c, uint32_t ds) {
     Cam *k = &h->cur->cam;
@@ -218,6 +252,7 @@ static void camera(Hires *h, Machine *m, CPU *c, uint32_t ds) {
     k->f = (int16_t)rd16(m, ds + h->v_scale) / 32768.0;
     k->x = rd32(m, ds + h->v_cx); k->y = rd32(m, ds + h->v_cy); k->z = rd32(m, ds + h->v_cz);
     k->ox = (int16_t)rd16(m, ds + h->v_org); k->oy = (int16_t)rd16(m, ds + h->v_org + 2);
+    refiner(k, m, ds);
     k->ok = k->f > 1e-3 && k->y >= 0;
 }
 
@@ -226,6 +261,7 @@ static void bands(Hires *h, Machine *m, CPU *c, uint32_t ds) {
     double r[9], ox = (int16_t)rd16(m, ds + h->v_org), oy = (int16_t)rd16(m, ds + h->v_org + 2);
     for (int i = 0; i < 9; i++) r[i] = (int16_t)rd16(m, ds + (uint16_t)(CPU_W(c, DI) + i * 2)) / 32768.0;
     double f = (int16_t)rd16(m, ds + h->v_scale) / 32768.0;
+    if (h->cur->cam.fix) { memcpy(r, h->cur->cam.r, sizeof r); f = h->cur->cam.f; }
     double D = (r[2] * r[2] + r[8] * r[8]) * f;
     if (fabs(D) < 1e-6) return;
     double x = -256 * (r[0] * r[2] + r[6] * r[8]) / 2 / D + ox;
@@ -268,7 +304,7 @@ static void show(Hires *h, Machine *m, uint32_t ds) {
         memset(h->who, 0xFF, 64000 * sizeof *h->who);
         m->cpu.wo_lo = seg; m->cpu.wo_len = 64000;
     }
-    f->ni = f->ne = 0; h->first = 0; h->ncut = 0; f->cam.ok = 0;
+    f->ni = f->ne = 0; h->first = 0; h->ncut = 0; f->cam.ok = f->cam.fix = 0;
 }
 
 void hires_hook(Machine *m, int k) {
@@ -293,6 +329,7 @@ void hires_hook(Machine *m, int k) {
         uint16_t v = (uint16_t)(CPU_W(c, BX) - h->v_prj);
         double p[3];
         for (int i = 0; i < 3; i++) p[i] = rd32(m, ds + (uint16_t)(h->v_pts + v * 2 + i * 4));
+        refine(&h->cur->cam, p);
         h->dot_ok = p[2] >= NEAR_Z;
         if (h->dot_ok) {
             h->dx = 256 * p[0] / p[2] + (int16_t)rd16(m, ds + h->v_org);

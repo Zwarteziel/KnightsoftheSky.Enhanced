@@ -194,7 +194,7 @@ static void recolour(Machine *m) {
 
 extern const GameView kots_view;
 
-static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
+static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k >= REPLAY_HOOK && k < REPLAY_HOOK + REPLAY_HOOKS) replay_hook(m, k - REPLAY_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
     else if (k >= EXACT_HOOK && k < EXACT_HOOK + EXACT_HOOKS) exact_hook(m, k - EXACT_HOOK, flight_alone(m, smooth_base()));
     else if (!in_flight) title_hook(m); else if (k < SMOOTH_HOOKS) smooth_hook(m, k); else hires_hook(m, k); }
 

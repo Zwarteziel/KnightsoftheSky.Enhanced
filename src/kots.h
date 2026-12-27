@@ -28,6 +28,10 @@ int list_key(Machine *m, int sc, int down);
 int list_pad(Machine *m, int button, int down);
 
 /* smooth.c: pictures in between the game's own 20 per second */
+/* The game's tick in microseconds (timer count 19600). Not read from the
+ * timer: the sound driver runs that faster while some sounds play, and
+ * counts the game's ticks itself. */
+#define TICK (19600 * 1e6 / 1193182.0)
 extern int smooth_on;
 extern int round_ticks;     /* timer ticks per round of the flight model: 3 = the original on a fast PC */
 int smooth_end_flight(Machine *m);   /* the flight ends at the next round, as after a landing; 0 = not possible now */
@@ -40,6 +44,17 @@ void smooth_hook(Machine *m, int k);
 uint32_t smooth_base(void);                          /* the flight program's code once found, else 0 */
 int smooth_still(const Machine *m);                  /* in the flight program, but not flying: a menu, the map */
 uint16_t smooth_records(void);                       /* and the table of aeroplanes in its data */
+
+int sleep_until(Machine *m, double t);               /* 1 = the program sleeps until then and comes back here */
+
+/* replay.c: the instant replay */
+#define REPLAY_HOOK (WORLD_HOOK + WORLD_HOOKS)
+#define REPLAY_HOOKS 3
+typedef struct { double x, y, z, r[9], f; uint16_t mat; } View;   /* the camera without rounding; mat = where the game keeps its own matrix */
+const View *replay_view(void);                       /* NULL = not drawing a replay */
+void replay_look(Machine *m, uint32_t base, uint16_t obj);
+void replay_round(Machine *m, int shown, uint8_t *ds);
+void replay_hook(Machine *m, int k);
 
 /* gyro.c: the pull of a rotary engine */
 #define GYRO_HOOK SMOOTH_HOOKS
@@ -92,5 +107,5 @@ void world_hook(Machine *m, int k);
 #define DOTS_SPACING 200                              /* feet between the ground dots */
 /* hires.c: the 3D view at up to 1280 x 800 */
 void hires_look(Machine *m, uint32_t base);
-void hires_hook(Machine *m, int k);                  /* hooks WORLD_HOOK + WORLD_HOOKS and up */
+void hires_hook(Machine *m, int k);                  /* hooks REPLAY_HOOK + REPLAY_HOOKS and up */
 #endif
