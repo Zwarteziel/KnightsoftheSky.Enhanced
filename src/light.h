@@ -8,7 +8,7 @@
 #define SKY0 246                  /* the bands of the sky, from the horizon up */
 #define SKY1 252
 #define IS_CLOUD(c) ((c) >= 221 && (c) <= 223)
-int light_on(void);               /* 0 = the game's own daylight, else a number for this light */
+int light_on(void);               /* 0 = the game's own daylight without haze, else a number for this light */
 int light_haze(double dist, int cloud);              /* a distance in units as 0 .. HAZES - 1 */
 /* for a direction (world: x east, y up, z south; any length) and the height
  * above the ground: how near to the sun, how hazy the ground there */

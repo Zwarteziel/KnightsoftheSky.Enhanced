@@ -11,6 +11,9 @@
  * cockpit is a little darker. At 320 x 200 only the colours that the cockpit
  * does not use are changed, without sun and haze.
  *
+ * The haze in the distance can be switched off for every hour. By day it is
+ * the only change, and without it the picture is the game's own.
+ *
  * Only what is seen changes. The sun is in the east (+x) or in the west. */
 #include <math.h>
 #include <stdlib.h>
@@ -27,16 +30,17 @@ typedef struct {
 } Hour;
 enum { DAY, DAWN, DUSK, RANDOM };
 static const char *const ini_name[] = {"day", "dawn", "dusk", "random"}, *const title[] = {"day", "dawn", "dusk", "random"};
-static const Hour hours[] = {{{{0}}},
+static const Hour hours[] = {
+    {.land = {1, 1, 1}, .thing = {1, 1, 1}, .cloud = {1, 1, 1}, .sat = 1, .haze = 16000, .cockpit = 1},   /* the colours of the sky are the game's */
     {{{.96f, .74f, .56f}, {.93f, .70f, .60f}, {.85f, .67f, .65f}, {.74f, .64f, .69f}, {.62f, .61f, .72f}, {.51f, .57f, .73f}, {.42f, .53f, .73f}},
      {.93f, .76f, .62f}, {1.f, .82f, .48f}, {.88f, .78f, .76f}, {.95f, .85f, .80f}, {1.02f, .80f, .76f}, .80f, 9000, .92f, .15f, .8f},
     {{{.90f, .45f, .24f}, {.82f, .40f, .28f}, {.68f, .35f, .34f}, {.52f, .31f, .38f}, {.38f, .28f, .41f}, {.27f, .25f, .42f}, {.17f, .20f, .38f}},
      {.62f, .36f, .32f}, {1.f, .58f, .20f}, {.55f, .49f, .58f}, {.68f, .58f, .62f}, {.78f, .50f, .50f}, .72f, 14000, .74f, 3.0f, .85f},
 };
-static int wanted = DAY, now = DAY;
+static int wanted = DAY, now = DAY, hazy[3] = {1, 1, 1};
 static uint32_t day[256], *table[256], of_table[256]; static uint8_t built[256]; static int of_hour;
 
-int light_on(void) { return now; }
+int light_on(void) { return now * 2 + hazy[now]; }
 const uint32_t *light_day(const Machine *m) { (void)m; return day; }
 
 static float ch(uint32_t c, int i) { return (float)(c >> (i * 8) & 255) / 255; }
@@ -49,6 +53,8 @@ static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c 
 
 static uint32_t shade(const Hour *h, int col, float haze, float glow) {
     float o[3];
+    int by_day = h == &hours[DAY];
+    if (by_day && ((col >= SKY0 && col <= SKY1) || haze <= 0)) return day[col];
     if (col >= SKY0 && col <= SKY1) {
         int b = col - SKY0;
         for (int i = 0; i < 3; i++) o[i] = h->sky[b][i] + (h->glow[i] - h->sky[b][i]) * glow * (1 - (float)b / 7);
@@ -57,7 +63,7 @@ static uint32_t shade(const Hour *h, int col, float haze, float glow) {
     const float *t = IS_CLOUD(col) ? h->cloud : landscape(col) ? h->land : h->thing;
     float lum = .3f * ch(day[col], 0) + .59f * ch(day[col], 1) + .11f * ch(day[col], 2);
     for (int i = 0; i < 3; i++) {
-        float far_ = h->hor[i] + (h->glow[i] - h->hor[i]) * glow;
+        float far_ = by_day ? ch(day[SKY0], i) : h->hor[i] + (h->glow[i] - h->hor[i]) * glow;
         o[i] = (lum + (ch(day[col], i) - lum) * h->sat) * t[i];
         o[i] += (far_ - o[i]) * haze;
     }
@@ -66,7 +72,8 @@ static uint32_t shade(const Hour *h, int col, float haze, float glow) {
 
 const uint32_t *light_table(const Machine *m, int col) {
     (void)m;
-    if (of_hour != now) { memset(built, 0, sizeof built); of_hour = now; }
+    static uint32_t horizon;
+    if (of_hour != now || horizon != day[SKY0]) { memset(built, 0, sizeof built); of_hour = now; horizon = day[SKY0]; }
     if (built[col] && of_table[col] == day[col]) return table[col];
     if (!table[col] && !(table[col] = malloc(HAZES * GLOWS * sizeof(uint32_t)))) abort();
     for (int f = 0; f < HAZES; f++) for (int g = 0; g < GLOWS; g++)
@@ -75,7 +82,7 @@ const uint32_t *light_table(const Machine *m, int col) {
     return table[col];
 }
 
-int light_haze(double dist, int cloud) { return (int)((1 - exp(-dist / hours[now].haze)) * (cloud ? .5 : 1) * (HAZES - 1) + .5); }
+int light_haze(double dist, int cloud) { return !hazy[now] ? 0 : (int)((1 - exp(-dist / hours[now].haze)) * (cloud ? .5 : 1) * (HAZES - 1) + .5); }
 
 void light_ray(const double *d, double height, float *glow, float *haze) {
     const Hour *h = &hours[now];
@@ -87,11 +94,12 @@ void light_ray(const double *d, double height, float *glow, float *haze) {
     *glow = c * c * c * (GLOWS - 1);
     y *= l;
     float e = y < -1e-5f ? (float)height / (-y * h->haze) : 99;
-    *haze = (e > 12 ? 1 : 1 - expf(-e)) * (HAZES - 1);
+    *haze = !hazy[now] ? 0 : (e > 12 ? 1 : 1 - expf(-e)) * (HAZES - 1);
 }
 
 void light_cockpit(uint32_t *px, int n) {
     static uint8_t lut[3][256]; static int of;
+    if (now == DAY) return;
     if (of != now) {
         const Hour *h = &hours[now];
         for (int i = 0; i < 3; i++) for (int v = 0; v < 256; v++) lut[i][v] = (uint8_t)(v * h->cockpit * (.5f + .5f * h->land[i] / h->land[0] / 1.1f));
@@ -155,9 +163,14 @@ void light_ini_write(FILE *f) {
         "; Time of day: day = the sunny afternoon of the original (default), dawn, dusk,\n"
         "; or random = one of these three for every flight. Ctrl+T switches it. At its\n"
         "; best with the high-resolution 3D view; it only changes what you see\n"
-        "time_of_day=%s\n", ini_name[wanted]);
+        "time_of_day=%s\n"
+        "; Haze in the distance, for each time of day: 1 = on (default), 0 = off. Only\n"
+        "; with the high-resolution 3D view\n"
+        "haze_day=%d\nhaze_dawn=%d\nhaze_dusk=%d\n", ini_name[wanted], hazy[DAY], hazy[DAWN], hazy[DUSK]);
 }
 int light_ini_read(const char *k, const char *v) {
+    for (int i = 0; i < 3; i++)
+        if (!strncmp(k, "haze_", 5) && !strcmp(k + 5, ini_name[i])) { hazy[i] = atoi(v) != 0; return 1; }
     if (strcmp(k, "time_of_day")) return 0;
     wanted = DAY;
     for (int i = 0; i < 4; i++) if (!strcmp(v, ini_name[i])) wanted = i;
