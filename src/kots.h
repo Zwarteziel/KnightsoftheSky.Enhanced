@@ -54,6 +54,7 @@ int sleep_until(Machine *m, double t);               /* 1 = the program sleeps u
 void flight_round(const uint8_t *ds, uint16_t records);
 double smooth_part(void);                            /* how far this picture is on the way to the present round, 0 to 1 */
 typedef struct { double x, y, z, r[9], f; uint16_t mat; } View;   /* the camera without rounding; mat = where the game keeps its own matrix */
+double replay_ago(void);                             /* the replay shows what happened so many rounds before the end */
 int replay_matrix(void);                             /* where the game keeps the matrix it draws with, 0 = not found */
 const View *replay_view(void);                       /* NULL = not drawing a replay */
 void replay_look(Machine *m, uint32_t base, uint16_t obj);
@@ -110,7 +111,7 @@ void damage_round(Machine *m, uint8_t *ds);
 
 /* world.c: the landscape further away */
 #define WORLD_HOOK (DAMAGE_HOOK + 1)
-#define WORLD_HOOKS 10
+#define WORLD_HOOKS 11
 extern int far_detail, view_distance, hills;
 #define HILL_COLOUR 215         /* colours 215-220: not used by the game in flight */
 #define HILL_SHADES 6
@@ -120,11 +121,14 @@ extern int far_detail, view_distance, hills;
 /* effects.c */
 #define FX_COLOUR 188           /* to 207 */
 #define FX_COLOURS 20
+extern int traffic;                                  /* traffic.c */
 extern int effects; extern const uint8_t fx_rgb[FX_COLOURS][3];
 extern int trees; extern const uint8_t tree_rgb[TREE_COLOURS][3];
 int tree_model(uint8_t *seg, int object, int x, int y, int z, uint32_t which);
 void world_look(Machine *m, uint32_t base);
 void world_hook(Machine *m, int k);
+const double *world_frac(void);                      /* of what is being drawn: what was lost when its place was rounded, or NULL */
+const uint8_t *world_map(Machine *m);                /* the tiles of the map, and 1000h on the lists of objects; NULL = not known */
 int world_quick(void);                               /* the processor is at its fastest: a hill, a tree */
 
 /* light.c: the time of day */

@@ -127,7 +127,10 @@ static void ini_write(FILE *f, const Config *c) {
         "; When something of your aeroplane breaks: tell what no longer works, for three\n"
         "; seconds, and when you damage an opponent: tell which part. Only the messages\n"
         "; change. 0 = the original messages\n"
-        "damage_reports=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees, effects, damage_reports);
+        "damage_reports=%d\n"
+        "; Lorries that drive on the roads, green ones west of the front and grey ones east\n"
+        "; of it, as in the Amiga version. They are scenery: you cannot hit them. 0 = none\n"
+        "traffic=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees, effects, damage_reports, traffic);
     fprintf(f,
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
@@ -143,6 +146,7 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "drift_fix")) { drift_fix = atoi(v) != 0; return 1; }
     if (!strcmp(k, "far_detail")) { far_detail = atoi(v) != 0; return 1; }
     if (!strcmp(k, "view_distance")) { view_distance = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "traffic")) { traffic = atoi(v) != 0; return 1; }
     if (!strcmp(k, "damage_reports")) { damage_reports = atoi(v) != 0; return 1; }
     if (!strcmp(k, "effects")) { effects = atoi(v) != 0; return 1; }
     if (!strcmp(k, "trees")) { trees = atoi(v) != 0; return 1; }

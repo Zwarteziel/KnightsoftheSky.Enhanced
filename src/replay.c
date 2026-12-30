@@ -55,6 +55,8 @@ static int has(const uint8_t *p, const char *s, int n) {   /* '?' = anything */
     return 1;
 }
 
+static double back;                          /* how many rounds before the last one is the picture that is drawn */
+double replay_ago(void) { return back; }
 int replay_matrix(void) { return view.mat; }
 const View *replay_view(void) { return viewing ? &view : NULL; }
 
@@ -397,12 +399,22 @@ void replay_hook(Machine *m, int k) {
     uint8_t *ds = m->mem + dl;
     if (!smooth_on || dl + 0x10000 > 0xA0000) return;
     if (k == OUTSIDE) { outside(ds); return; }
+    if (k == PLACE && world_frac()) {        /* a lorry: it moves less than a unit in a picture */
+        const double *f = world_frac();
+        for (int i = 0; i < 3; i++) {
+            double v = 0;
+            for (int j = 0; j < 3; j++) v += f[j] * (int16_t)g16(ds + (uint16_t)(view.mat + (j * 3 + i) * 2));
+            p32(ds + (uint16_t)(v_place + i * 4), g32(ds + (uint16_t)(v_place + i * 4)) + (int32_t)lrint(v));
+        }
+        return;
+    }
     if (k == PLACE) { if (viewing) place(ds, m->mem + ((uint32_t)c->s[SS] << 4), CPU_W(c, BP)); return; }
     FRAME;
     uint32_t ring = (uint32_t)g16(ds + v_ring) << 4;
     if (ring + 64 * RBLK > 0xA0000 || who >= NOBJ || other >= NOBJ) return;
     int n = pictures();
     double t = rstep ? (double)rstep / n : 1;
+    if (k == LOADED) back = ((newest - at) & 63) + 1 - t;
     if (k == LOADED) loaded(ds, m->mem + ring, at, t, !rstep || rstep == n);
     else aim(ds, fr, bp, m->mem + ring, at, count, mode, who, other, t);
 }

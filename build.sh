@@ -9,7 +9,7 @@ RC=${RC:-x86_64-w64-mingw32-windres}
 SDL=${SDL:-/opt/sdl3-win}
 C=core
 CORE_SOUND="mt32"
-GAME_SRC="src/game.c src/patch.c src/offer.c src/manual.c src/mouse.c src/world.c src/trees.c src/shape.c src/effects.c src/damage.c src/smooth.c src/replay.c src/light.c src/title.c src/gyro.c src/exact.c src/mt32.c src/hires.c"
+GAME_SRC="src/game.c src/patch.c src/offer.c src/manual.c src/mouse.c src/world.c src/trees.c src/shape.c src/effects.c src/damage.c src/traffic.c src/smooth.c src/replay.c src/light.c src/title.c src/gyro.c src/exact.c src/mt32.c src/hires.c"
 MT32=${MT32:-/opt/mt32emu-win}
 . $C/core.sh   # CORE_INC, CORE_SRC, CORE_HEADLESS_SRC, CORE_LIBS
 mkdir -p build/win build/obj-win build/obj-lin

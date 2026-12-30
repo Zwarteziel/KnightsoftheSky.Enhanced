@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.6.3
+Version 1.7.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -32,6 +32,7 @@ _Graphics_
 - **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height, in shades that follow the sun. They stand where the trees of the original stand. `trees=0` in the ini file gives the original.
 - **Explosions and smoke**: A crash was one flickering star. It is now a ball of fire with flying pieces, a burning wreck and a column of smoke that you can see for about twenty seconds. Bombs and bullets throw up earth, or water over the sea, anti-aircraft fire leaves clouds, and a burning aeroplane trails smoke. It only changes what you see. `effects=0` in the ini file gives the original.
 - **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places, some as low as in the PC's files and some as high as on the Amiga, in shades of the grass around them. They are scenery: you cannot hit them. `hills=0` in the ini file removes them.
+- **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row: green ones west of the front, grey ones east of it. They are scenery: you cannot hit them. `traffic=0` in the ini file removes them.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
@@ -60,7 +61,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.6.3.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.7.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 
