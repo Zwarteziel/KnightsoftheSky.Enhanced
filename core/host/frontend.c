@@ -1890,6 +1890,7 @@ int main(int argc, char **argv) {
             if (GAME.default_mips > 0 && strstr(first, " v0.1.0 settings") && a->cfg.mips == 40) a->cfg.mips = GAME.default_mips;
             if (GAME.mips_since && a->cfg.mips == GAME.mips_before && ini_version(first) < version_num(GAME.mips_since))
                 a->cfg.mips = GAME.default_mips;
+            if (GAME.ini_older) GAME.ini_older(ini_version(first));
             char bak[1300]; snprintf(bak, sizeof bak, "%s.bak", ini);
             remove(bak);
             rename(ini, bak);

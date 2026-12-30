@@ -79,6 +79,10 @@ typedef struct GameInfo {
      * NULL = none */
     double mips_before;
     const char *mips_since;
+    /* the same for a setting of the game's own: called once when the ini file
+     * was written by another version, before it is written again; from = that
+     * version, 1.2.3 as 1002003, 0 = not known. NULL = none */
+    void (*ini_older)(int from);
     /* default frame_rate=: frames per second held in the 3D view (the CPU
      * runs up to 3x faster in heavy scenes and waits in light ones), so a
      * game that runs per frame keeps its speed when the screen gets busy;
