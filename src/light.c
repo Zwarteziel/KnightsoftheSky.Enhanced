@@ -40,6 +40,8 @@ static const Hour hours[] = {
 static int wanted = DAY, now = DAY, hazy = 1;
 static uint32_t day[256], *table[256], of_table[256]; static uint8_t built[256]; static int of_hour;
 
+/* by day, when nothing else shows it: an afternoon sun in the south-west */
+void light_sun(double *x, double *z) { double a = now == DAY ? 2.2 : hours[now].sun; *x = cos(a); *z = sin(a); }
 int light_on(void) { return now * 2 + hazy; }
 const uint32_t *light_day(const Machine *m) { (void)m; return day; }
 
@@ -49,7 +51,7 @@ static uint32_t pack(const float *o) {
     for (int i = 0; i < 3; i++) { int v = (int)(o[i] * 255 + .5f); q |= (uint32_t)(v < 0 ? 0 : v > 255 ? 255 : v) << (i * 8); }
     return q;
 }
-static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c == 14 || c == 146 || c == 147 || c == 153 || (c >= 224 && c < SKY0); }
+static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c == 14 || c == 146 || c == 147 || c == 153 || (c >= HILL_COLOUR && c < HILL_COLOUR + HILL_SHADES) || (c >= 224 && c < SKY0); }
 
 static uint32_t shade(const Hour *h, int col, float haze, float glow) {
     float o[3];

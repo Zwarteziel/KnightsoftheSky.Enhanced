@@ -202,6 +202,17 @@ static void recolour(Machine *m) {
         for (int b = 2; b >= 0; b--) ega = ega | (uint32_t)(d[b] << 2 | d[b] >> 4) << (b * 8);
         m->palette_rgba[tab[k].i] = in_flight && colours ? rgba : ega;
     }
+    /* the hills: shades of the grass (230), in colours the game leaves black */
+    static const uint8_t grass[3] = {14, 24, 6};
+    if (!in_flight || memcmp(m->dac[230], grass, 3)) return;
+    for (int k = 0; k < HILL_SHADES; k++) {
+        const uint8_t *d = m->dac[HILL_COLOUR + k];
+        if (d[0] | d[1] | d[2]) continue;
+        double f = .82 + .07 * k;
+        uint32_t c = 0xFF000000u;
+        for (int b = 0; b < 3; b++) c |= (uint32_t)((grass[b] << 2 | grass[b] >> 4) * f + .5) << (b * 8);
+        m->palette_rgba[HILL_COLOUR + k] = c;
+    }
 }
 
 extern const GameView kots_view;

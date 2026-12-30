@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.3.0
+Version 1.3.1
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -29,7 +29,7 @@ _Graphics_
 - **Haze**: The land fades into the colour of the horizon in the distance. `haze=0` in the ini file switches it off, for the clear view of the original.
 - **See further**: The original draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible. `view_distance=0` gives the original.
 - **Trees at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape. `far_detail=0` gives the original.
-- **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, as high as on the Amiga and always in the same places. They are scenery: you cannot hit them. `hills=0` in the ini file removes them.
+- **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places, some as low as in the PC's files and some as high as on the Amiga, in shades of the grass around them. They are scenery: you cannot hit them. `hills=0` in the ini file removes them.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
@@ -57,7 +57,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.3.0.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.3.1.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 

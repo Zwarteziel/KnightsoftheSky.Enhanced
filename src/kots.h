@@ -101,6 +101,8 @@ void mt32_hook(Machine *m);
 #define WORLD_HOOK (MT32_HOOK + 1)
 #define WORLD_HOOKS 9
 extern int far_detail, view_distance, hills;
+#define HILL_COLOUR 215         /* colours 215-220: not used by the game in flight */
+#define HILL_SHADES 6
 void world_look(Machine *m, uint32_t base);
 void world_hook(Machine *m, int k);
 

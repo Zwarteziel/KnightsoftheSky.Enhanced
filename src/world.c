@@ -15,21 +15,23 @@
  * The limit is the game's 16-bit sums: nothing beyond 32767 units.
  *
  * hills=1: GROUND3D.RB holds two models of hills, objects 57 and 58, that no
- * square of the map uses. The Amiga version has the same two, twice as high,
+ * square of the map uses. The Amiga version has the same two, up to twice as high,
  * and puts them on every square with neither a ground tile nor objects (a
  * quarter of the map). So does this, with the game's own models, but always
- * in the same places. The lists of objects 41 to 44 are empty in the map
+ * in the same places. The lists of objects 41 to 56 are empty in the map
  * files; they get the hills. Only the routine that draws a square is told
  * about them: for the rest of the game, which looks for things to hit or to
  * bomb, those squares stay empty. */
 #include <math.h>
 #include <string.h>
 #include "kots.h"
+#include "light.h"
 
 int far_detail = 1, view_distance = 1, hills = 1;
 
 enum { LOD, NEAR, TILES, LOOP1, LOOP2, LOOP3, SQUARE, LISTED, DRAWN };      /* + WORLD_HOOK */
 static uint16_t t_dx, t_dz, t_idx, t_x, t_z, t_n, v_x, v_z, v_h, v_mat, v_zoom;
+static uint16_t v_box;             /* where the game keeps the box of the object it draws */
 static int active, pos, count; static int8_t extra[32][2]; static uint8_t kept[6][2];
 static uint32_t found;
 
@@ -50,23 +52,33 @@ static const struct { int n; struct { int16_t object, x, z; } hill[3]; } groups[
     {3, {{57, -600, 120}, {58, 400, 2026}, {57, 2200, 720}}},
 };
 
-/* which of the four groups: no pattern, but the same in every flight */
-static int group_of(unsigned square) {
-    uint32_t h = square * 0x9E3779B1u;
-    h ^= h >> 15; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u;
-    return (int)(h >> 30);
+static uint32_t mix(uint32_t h) {
+    h *= 0x9E3779B1u; h ^= h >> 15; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u;
+    return h ^ h >> 16;
 }
+/* which list: no pattern, but the same in every flight. Each group of hills
+ * is there VARIANTS times, with other heights: 100 (as in the PC's file) to
+ * 200 (as on the Amiga) */
+#define VARIANTS 4
+static int list_of(unsigned square) { return HILL_LIST + (int)(mix(square) >> 28); }   /* 0 to 15 */
+static const uint8_t heights[4][VARIANTS][3] = {
+    {{100, 200, 150}, {200, 100, 125}, {125, 150, 200}, {175, 100, 100}},
+    {{200, 100}, {100, 175}, {150, 125}, {125, 200}},
+    {{200, 125, 100}, {125, 200, 150}, {100, 150, 200}, {150, 100, 175}},
+    {{100, 200, 125}, {150, 125, 200}, {200, 150, 100}, {125, 100, 175}},
+};
 
 static void fill_lists(uint8_t *l) {
-    for (int g = 0; g < 4; g++) {
-        uint8_t *r = l + (HILL_LIST + g) * LIST;
+    for (int j = 0; j < 4 * VARIANTS; j++) {
+        int g = j / VARIANTS;
+        uint8_t *r = l + (HILL_LIST + j) * LIST;
         int n = groups[g].n;
-        if (rd(r + 14) == (uint16_t)groups[g].hill[0].object) continue;   /* done */
+        if (rd(r + 14) == (uint16_t)groups[g].hill[0].object && rd(r + 8) == heights[g][j % VARIANTS][0]) continue;   /* done */
         memset(r + 128, 0, LIST - 128);
         for (int i = 0; i < 8; i++) {
             uint8_t *b = r + i * 16;
             int used = i < n, x = used ? groups[g].hill[i].x : 0, z = used ? groups[g].hill[i].z : 0;
-            const int w[8] = {x - 100, 0, z - 100, x + 100, 200, z + 100, 0, used ? groups[g].hill[i].object : -1};
+            const int w[8] = {x - 100, 0, z - 100, x + 100, used ? heights[g][j % VARIANTS][i] : 0, z + 100, 0, used ? groups[g].hill[i].object : -1};
             for (int k = 0; k < 8; k++) wr(b + k * 2, w[k]);
         }
         for (int i = 0; i < n - 1; i++) {    /* west of the limit: box i; east of it: the rest */
@@ -77,26 +89,44 @@ static void fill_lists(uint8_t *l) {
     }
 }
 
-/* Twice as high, as on the Amiga: the points, and the planes of the faces
- * (10 bytes: a normal and the 32-bit product of it with a point, negative) */
-static void raise_hill(uint8_t *seg, int object) {
+/* Give the model the height and the colours of the hill that is about to be
+ * drawn: the points, the planes of the faces (10 bytes: a normal and the
+ * 32-bit product of it with a point, negative) and the colour at the end of
+ * each face. The game's two greens stand out against the grass; these are
+ * shades of the grass itself (see recolour), lighter towards the sun. */
+#define FACES 11
+static void shape_hill(uint8_t *seg, int object, int height) {
+    static struct { int have; uint8_t plane[FACES * 10], point[FACES * 6]; } file[2][2];
     uint8_t *pair = seg + rd(seg + 2 + object * 2);
+    double sx, sz;
+    light_sun(&sx, &sz);
     for (int i = 0; i < 2; i++) {            /* the near and the far model */
         uint32_t at = rd(pair + i * 4 + 2);
-        if (at + 162 + 66 > 0x10000) return;
-        uint8_t *q = seg + at, *v = q + 162;
-        int top = 0;
-        if (rd(q + 4) != 11 || rd(q + 6) != 11) return;
-        for (int k = 0; k < 11; k++) if ((int16_t)rd(v + k * 6 + 2) > top) top = (int16_t)rd(v + k * 6 + 2);
-        if (top != 100) continue;            /* not this model, or done */
-        for (int k = 0; k < 11; k++) {
-            uint8_t *p = q + 8 + k * 10;
-            double a = (int16_t)rd(p), b = (int16_t)rd(p + 2), c = (int16_t)rd(p + 4), d = (int32_t)(rd(p + 6) | (uint32_t)rd(p + 8) << 16);
-            double s = sqrt((a * a + b * b + c * c) / (a * a + b * b / 4 + c * c));
+        if (at + 300 > 0x10000) return;
+        uint8_t *q = seg + at, *v = q + 8 + FACES * 14;
+        if (rd(q + 4) != FACES || rd(q + 6) != FACES) return;
+        if (!file[object - HILL_A][i].have) {   /* the model as it is in the file */
+            int top = 0;
+            for (int k = 0; k < FACES; k++) if ((int16_t)rd(v + k * 6 + 2) > top) top = (int16_t)rd(v + k * 6 + 2);
+            if (top != 100) continue;
+            memcpy(file[object - HILL_A][i].plane, q + 8, FACES * 10);
+            memcpy(file[object - HILL_A][i].point, v, FACES * 6);
+            file[object - HILL_A][i].have = 1;
+        }
+        const uint8_t *p = file[object - HILL_A][i].plane, *f = file[object - HILL_A][i].point;
+        const uint8_t *face = v + FACES * 6 + 2 + rd(v + FACES * 6) * 2;   /* the edges, and where each face is */
+        double up = height / 100.0;
+        for (int k = 0; k < FACES; k++, p += 10, f += 6) {
+            double a = (int16_t)rd(p), b = (int16_t)rd(p + 2) / up, c = (int16_t)rd(p + 4), d = (int32_t)(rd(p + 6) | (uint32_t)rd(p + 8) << 16);
+            double l = sqrt(a * a + b * b + c * c), s = 16384 / l;
             int32_t e = (int32_t)lrint(d * s);
-            wr(p, (int)lrint(a * s)); wr(p + 2, (int)lrint(b / 2 * s)); wr(p + 4, (int)lrint(c * s));
-            wr(p + 6, e); wr(p + 8, e >> 16);
-            wr(v + k * 6 + 2, (int16_t)rd(v + k * 6 + 2) * 2);
+            uint8_t *to = q + 8 + k * 10;
+            wr(to, (int)lrint(a * s)); wr(to + 2, (int)lrint(b * s)); wr(to + 4, (int)lrint(c * s));
+            wr(to + 6, e); wr(to + 8, e >> 16);
+            wr(v + k * 6 + 2, (int)lrint((int16_t)rd(f + 2) * up));
+            uint8_t *col = seg + rd(face + k * 2);
+            int shade = (int)floor(HILL_SHADES / 2.0 + (a * sx + c * sz) / l * 6);
+            if (col[0] >= 3 && col[0] <= 8 && seg + 0xFFF0 > col) wr(col + 1 + col[0], 0xFF00 | (HILL_COLOUR + (shade < 0 ? 0 : shade >= HILL_SHADES ? HILL_SHADES - 1 : shade)));
         }
     }
 }
@@ -147,7 +177,11 @@ void world_look(Machine *m, uint32_t base) {
     hook[NEAR] = (uint32_t)(a + 0x18 - m->mem);
     /* mov al,[es:bx+di] / here: mov [bp-4],al / cmp al,FF; and the end */
     static const uint8_t square[] = {0x26, 0x8A, 0x01, 0x88, 0x46, 0xFC, 0x3C, 0xFF, 0x74};
-    if (drawn && !memcmp(a + 0x94, square, sizeof square) && !memcmp(a + 0xCE, "\x5E\x5F\x8B\xE5\x5D\xCB", 6)) {
+    /* les bx,[box] / mov ax,[es:bx+4] / add ax,[es:bx+0A] */
+    v_box = 0;
+    for (const uint8_t *p = m->mem + base; p < m->mem + base + 0xD000 && !v_box; p++)
+        if (p[0] == 0xC4 && p[1] == 0x1E && !memcmp(p + 4, "\x26\x8B\x47\x04\x26\x03\x47\x0A", 8)) v_box = rd(p + 2);
+    if (drawn && v_box && !memcmp(a + 0x94, square, sizeof square) && !memcmp(a + 0xCE, "\x5E\x5F\x8B\xE5\x5D\xCB", 6)) {
         hook[SQUARE] = (uint32_t)(a + 0x97 - m->mem); hook[LISTED] = (uint32_t)(a + 0xCE - m->mem); hook[DRAWN] = l + 0x35;
     }
 }
@@ -184,7 +218,12 @@ void world_hook(Machine *m, int k) {
         if (hills && m->cpu.hook_lin[WORLD_HOOK + DRAWN]) {
             int object = rd(m->mem + ((uint32_t)c->s[SS] << 4) + (uint16_t)(CPU_W(c, BP) + 6));
             uint8_t *seg = m->mem + ((uint32_t)c->s[ES] << 4);
-            if ((object == HILL_A || object == HILL_A + 1) && rd(seg) == 64) { raise_hill(seg, object); quick(m, 1); }
+            if ((object == HILL_A || object == HILL_A + 1) && rd(seg) == 64) {
+                const uint8_t *fp = m->mem + ((uint32_t)c->s[DS] << 4) + v_box;
+                int height = rd(m->mem + (((uint32_t)rd(fp + 2) << 4) + (uint16_t)(rd(fp) + 8)));
+                if (height >= 100 && height <= 200) shape_hill(seg, object, height);
+                quick(m, 1);
+            }
         }
         if (far_detail && CPU_W(c, AX) == 2000) CPU_W(c, AX) = 0x7FFF;
         return;
@@ -199,7 +238,7 @@ void world_hook(Machine *m, int k) {
         if (!hills || (CPU_W(c, AX) & 0xFF) != 0xFF || sq > 0xFFF || at < 0x1000 || at + LISTS + 64 * LIST > 0xA0000) return;
         if (m->mem[at - 0x1000 + sq] != 0xFF) return;   /* the ground tiles come before the lists */
         fill_lists(m->mem + at + LISTS);
-        CPU_W(c, AX) = (uint16_t)((CPU_W(c, AX) & 0xFF00) | (HILL_LIST + group_of(sq)));
+        CPU_W(c, AX) = (uint16_t)((CPU_W(c, AX) & 0xFF00) | (list_of(sq)));
         quick(m, 1);
         return;
     }

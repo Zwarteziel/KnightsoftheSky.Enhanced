@@ -16,4 +16,5 @@ void light_ray(const double *d, double height, float *glow, float *haze);
 const uint32_t *light_table(const Machine *m, int col);   /* [haze * GLOWS + glow] */
 void light_cockpit(uint32_t *px, int n);
 const uint32_t *light_day(const Machine *m);         /* the colours by day */
+void light_sun(double *x, double *z);   /* where the sun is: east, south */
 #endif
