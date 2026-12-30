@@ -262,6 +262,7 @@ void smooth_hook(Machine *m, int k) {
             memcpy(ds, truth, sizeof truth);
             if (++step < steps) prepare(m, ds);
             c->ip = (uint16_t)(c->ip - 5);   /* draw again */
+            c->watch_hits++;                 /* a picture too: the fps in the title bar */
             if (step == steps) memcpy(was, truth + obj, sizeof was);
         } else step = 0;
         break;
