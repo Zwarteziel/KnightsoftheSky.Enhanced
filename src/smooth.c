@@ -271,6 +271,7 @@ void smooth_hook(Machine *m, int k) {
         {
             const uint8_t *r = ds + (uint16_t)(obj + g16(ds + 0x14C) * OBJ);
             traffic_round(m, world_map(m), g32(r + 8) / 8., g32(r + 16) / 8.);
+            traffic_shots(m, ds + obj, (int16_t)g16(ds + 0x14C), (int16_t)g16(ds + 0x2E2));
         }
         if (m->log_level >= 2) {             /* tests: the flight must be the same with and without */
             uint32_t h = 2166136261u;

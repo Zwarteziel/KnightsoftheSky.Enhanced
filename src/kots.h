@@ -108,6 +108,14 @@ extern int damage_reports;
 void damage_look(Machine *m, uint32_t base, uint16_t records);
 void damage_hook(Machine *m);
 void damage_round(Machine *m, uint8_t *ds);
+void damage_say(Machine *m, const char *a, const char *b);   /* two lines in the place of the game's messages, for three seconds */
+
+/* engine.c: damage to the engine */
+extern int engine_damage;
+void engine_reset(void);
+int engine_state(void);
+int engine_hit(int i, int me);
+void engine_round(Machine *m, uint8_t *records, int me);
 
 /* orders.c: the time of a mission */
 #define ORDERS_HOOK (DAMAGE_HOOK + 1)
@@ -128,7 +136,7 @@ extern int far_detail, view_distance, hills;
 /* effects.c */
 #define FX_COLOUR 188           /* to 207 */
 #define FX_COLOURS 20
-extern int traffic;                                  /* traffic.c */
+extern int traffic, traffic_hits;                    /* traffic.c */
 extern int effects; extern const uint8_t fx_rgb[FX_COLOURS][3];
 extern int trees; extern const uint8_t tree_rgb[TREE_COLOURS][3];
 int tree_model(uint8_t *seg, int object, int x, int y, int z, uint32_t which);

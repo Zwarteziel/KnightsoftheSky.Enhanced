@@ -35,7 +35,7 @@ const uint8_t fx_rgb[FX_COLOURS][3] = {
     {120, 152, 176}, {166, 192, 208}, {214, 228, 236},
 };
 
-typedef struct { int kind, water; uint32_t seed; double born, until; int32_t at[3]; } Fx;
+typedef struct { int kind, water; /* TRAIL: 1, 2 = thin, thick smoke of an engine */ uint32_t seed; double born, until; int32_t at[3]; int again; } Fx;   /* again: also in the instant replay */
 static Fx slot[32], extra[MAX_EXTRA], seen[32]; static double seen_at[32]; static int prev[32]; static int32_t prev_at[32][3];
 static uint32_t serial; static double round_at;
 
@@ -163,7 +163,8 @@ static void flak(uint32_t s, double a) {
     }
 }
 
-static void trail(uint32_t s, double a) {
+static void trail(uint32_t s, double a, int smoke) {
+    if (smoke) { put(P_SMOKE, (rnd(s, 1) - .5) * 2, a * .4, (rnd(s, 2) - .5) * 2, (smoke > 1 ? 2.2 : 1.4) + a * (smoke > 1 ? .42 : .26), (smoke > 1 ? .02 : .3) + a * .035, s); return; }
     double r = (4 + 8 * ease(a / 4)) * (a > 8 ? (15 - a) / 7 : 1);
     if (a < 1.5) put(P_FIRE, 0, 0, 0, 3.5, .7, s);
     put(P_SMOKE, 0, a * .5, 0, r, .05 + a * .03, s);
@@ -187,7 +188,7 @@ static int model(uint8_t *seg, const Fx *f, double now, int x, int y, int z) {
     case CRASH: crash(f->seed, a, f->until, f->water); break;
     case BOMB: bomb(f->seed, a, f->water); break;
     case FLAK: flak(f->seed, a); break;
-    case TRAIL: trail(f->seed, a); break;
+    case TRAIL: trail(f->seed, a, f->water); break;
     case HIT: hit(f->seed, a, f->water); break;
     }
     qsort(part, (size_t)parts, sizeof part[0], nearer);
@@ -215,6 +216,18 @@ static void keep(const Fx *f) {
     }
     extra[old] = *f;
 }
+
+void effects_puff(Machine *m, int32_t x, int32_t y, int32_t z, int thick) {
+    double now = clock_of(m);
+    keep(&(Fx){TRAIL, 1 + thick, ++serial, now, now, {x, y, z}, 0});
+}
+void effects_blast(Machine *m, int32_t x, int32_t z) {
+    double now = clock_of(m);
+    keep(&(Fx){CRASH, 0, ++serial, now, BURNS, {x, 0, z}, 1});
+}
+
+/* the moment that is being drawn */
+static double shown(const Machine *m) { double now = clock_of(m); return now - round_at > 4 ? round_at - replay_ago() : now; }
 
 /* once in every round of the flight, not in the instant replay */
 void effects_round(Machine *m, const uint8_t *records, int rate) {
@@ -265,11 +278,12 @@ int effects_model(Machine *m, uint8_t *seg, int n, const uint8_t *r, int x, int 
 
 /* what is left of others: number i of those over the square around (x, z), -1 = no more */
 int effects_next(const Machine *m, int i, int32_t x, int32_t z, int32_t *at) {
-    if (clock_of(m) - round_at > 4) return -1;   /* not in the replay */
-    for (; i < MAX_EXTRA; i++) if (extra[i].kind && abs(extra[i].at[0] - x) <= 4096 && abs(extra[i].at[2] - z) <= 4096) { memcpy(at, extra[i].at, 12); return i; }
+    int replay = clock_of(m) - round_at > 4;
+    double now = shown(m);
+    for (; i < MAX_EXTRA; i++) if (extra[i].kind && (!replay || (extra[i].again && extra[i].born <= now)) && abs(extra[i].at[0] - x) <= 4096 && abs(extra[i].at[2] - z) <= 4096) { memcpy(at, extra[i].at, 12); return i; }
     return -1;
 }
-int effects_extra(Machine *m, uint8_t *seg, int i, int x, int y, int z) { return model(seg, &extra[i], clock_of(m), x, y, z); }
+int effects_extra(Machine *m, uint8_t *seg, int i, int x, int y, int z) { return model(seg, &extra[i], shown(m), x, y, z); }
 
 void effects_reset(void) {
     memset(slot, 0, sizeof slot); memset(extra, 0, sizeof extra); memset(seen, 0, sizeof seen);

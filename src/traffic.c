@@ -2,8 +2,10 @@
  *
  * On the Amiga lorries drive along the roads; the PC version only has columns
  * that stand still, as targets of a mission. Here lorries drive too, alone or
- * up to six in a row: green ones west of the front, grey ones east of it. They
- * are scenery: the game does not know about them, and they cannot be hit.
+ * up to six in a row: green ones west of the front, grey ones east of it. The
+ * game does not know about them. With traffic_hits=1 your bullets (three) or a
+ * bomb destroy one; its wreck stays by the side of the road for the rest of the
+ * flight, and the others drive on. It does not count for a mission or a score.
  *
  * The map is 64 x 64 squares of 8192 units, x to the east and z to the south,
  * with the number of a ground tile for each. Tiles 23 to 43 have a road: from
@@ -17,8 +19,9 @@
 #include "kots.h"
 #include "shape.h"
 #include "traffic.h"
+#include "effects.h"
 
-int traffic = 1;
+int traffic = 1, traffic_hits = 1;
 #define COLUMNS 600
 #define NEAR 14000                           /* from the player: further away they are too small to see */
 #define NEARBY 160
@@ -39,6 +42,10 @@ static Column col[COLUMNS]; static int cols, made;
 static struct { int16_t c, k; double x, z, ax, az, far_; } nearby[NEARBY]; static int nears;
 static double seen_at;                       /* when the last round was */
 static double frac[3];
+static int rounds, dead_at[COLUMNS][6]; static uint8_t holes[COLUMNS][6];     /* round of its end, 0 = it drives; bullets in it */
+#define WRECKS 64
+static struct { double x, z, ax, az; int born; uint8_t east; } wreck[WRECKS]; static int wrecks;   /* in nearby[] as k = -1, -2, ... */
+static struct { int kind, spent; double at[3], v[3]; } shot[32];
 
 static uint32_t mix(uint32_t h) {
     h *= 0x9E3779B1u; h ^= h >> 15; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u;
@@ -119,7 +126,10 @@ static void make(const uint8_t *map) {
     }
 }
 
-void traffic_reset(void) { cols = made = nears = 0; seen_at = -1e9; }
+void traffic_reset(void) {
+    cols = made = nears = wrecks = rounds = 0; seen_at = -1e9;
+    memset(dead_at, 0, sizeof dead_at); memset(holes, 0, sizeof holes); memset(shot, 0, sizeof shot);
+}
 
 /* how long ago, in rounds, is what is drawn now? */
 static double ago(const Machine *m) {
@@ -138,11 +148,18 @@ static int place_of(const uint8_t *map, const Column *c, int k, double back, dou
     return 1;
 }
 
+static void near_by(int c, int k, double dx_, double dz_) {
+    double d = dx_ * dx_ + dz_ * dz_;
+    int j = nears++;                         /* the furthest first */
+    for (; j > 0 && nearby[j - 1].far_ < d; j--) nearby[j] = nearby[j - 1];
+    nearby[j].c = (int16_t)c; nearby[j].k = (int16_t)k; nearby[j].far_ = d;
+}
+
 /* once in every round of the flight; (px, pz): the player */
 void traffic_round(Machine *m, const uint8_t *map, double px, double pz) {
     if (!traffic || !map) return;
     if (!made) { make(map); made = 1; }
-    seen_at = m->time_us;
+    seen_at = m->time_us; rounds++;
     nears = 0;
     for (int i = 0; i < cols; i++) {
         Column *c = &col[i];
@@ -157,12 +174,74 @@ void traffic_round(Machine *m, const uint8_t *map, double px, double pz) {
         along(map, &c->leg[1], c->s, &x, &z);
         if (fabs(x - px) > NEAR || fabs(z - pz) > NEAR) continue;
         for (int k = 0; k < c->n && nears < NEARBY; k++) {
-            if (!place_of(map, c, k, 0, &x, &z, &ax, &az)) continue;
-            double d = (x - px) * (x - px) + (z - pz) * (z - pz);
-            int j = nears++;                 /* the furthest first */
-            for (; j > 0 && nearby[j - 1].far_ < d; j--) nearby[j] = nearby[j - 1];
-            nearby[j].c = (int16_t)i; nearby[j].k = (int16_t)k; nearby[j].far_ = d;
+            if (dead_at[i][k] && rounds - dead_at[i][k] > 80) continue;       /* the replay goes back 64 rounds */
+            if (place_of(map, c, k, 0, &x, &z, &ax, &az)) near_by(i, k, x - px, z - pz);
         }
+    }
+    for (int i = 0; i < wrecks && nears < NEARBY; i++)
+        if (fabs(wreck[i].x - px) <= NEAR && fabs(wreck[i].z - pz) <= NEAR) near_by(0, -1 - i, wreck[i].x - px, wreck[i].z - pz);
+}
+
+/* ------------------------------------------------------------ to hit one */
+static void destroy(Machine *m, int c, int k, double x, double z, double ax, double az) {
+    double turn = (mix(col[c].seed + (uint32_t)k * 77) & 255) / 255. - .5;
+    if (wrecks == WRECKS) { memmove(wreck, wreck + 1, sizeof wreck - sizeof wreck[0]); wrecks--; }
+    wreck[wrecks].x = x - az * 13; wreck[wrecks].z = z + ax * 13;             /* off the road, for the others */
+    wreck[wrecks].ax = ax * cos(turn) - az * sin(turn); wreck[wrecks].az = ax * sin(turn) + az * cos(turn);
+    wreck[wrecks].born = rounds; wreck[wrecks].east = col[c].east;
+    effects_blast(m, (int32_t)wreck[wrecks].x, (int32_t)wreck[wrecks].z);
+    wrecks++;
+    dead_at[c][k] = rounds;
+}
+
+static void destroyed(Machine *m, int n, int east) {
+    char s[40];
+    if (n == 1) snprintf(s, sizeof s, "%s Truck", east ? "German" : "Allied"); else snprintf(s, sizeof s, "%d %s Trucks", n, east ? "German" : "Allied");
+    damage_say(m, s, "Destroyed!");
+}
+
+/* the nearest that the way from p to q comes to a lorry at (x, z), below its roof */
+static double passes(const double *p, const double *q, double x, double z) {
+    double best = 1e9;
+    for (int i = 0; i <= 16; i++) {
+        double t = i / 16., y = p[1] + (q[1] - p[1]) * t, a = p[0] + (q[0] - p[0]) * t - x, b = p[2] + (q[2] - p[2]) * t - z;
+        if (y < 30 && y > -4 && a * a + b * b < best) best = a * a + b * b;
+    }
+    return sqrt(best);
+}
+
+/* after traffic_round: records of the game, the number of the player, its rounds in a second */
+void traffic_shots(Machine *m, const uint8_t *records, int me, int rate) {
+    if (!traffic || !traffic_hits || !made) return;
+    const uint8_t *map = world_map(m);
+    if (!map) return;
+    if (rate < 1) rate = 7;
+    for (int i = 0; i < 32; i++) {
+        const uint8_t *r = records + i * 0x7E;
+        int kind = (int16_t)(r[0] | r[1] << 8), was = shot[i].kind, mine = (int16_t)(r[0x48] | r[0x49] << 8) == me;
+        double p[3], from[3], to[3], reach;
+        int blown = 0, east = 0;
+        for (int a = 0; a < 3; a++) p[a] = (int32_t)(r[8 + a * 4] | r[9 + a * 4] << 8 | r[10 + a * 4] << 16 | (uint32_t)r[11 + a * 4] << 24) / 8.;
+        if (kind == 6 && was != 6) { reach = 100; memcpy(from, p, sizeof p); memcpy(to, p, sizeof p); from[1] = to[1] = 0; }
+        else if (was == 2 && !shot[i].spent) {                               /* a bullet of the player, that flies or has just gone into the ground */
+            reach = 32; memcpy(from, shot[i].at, sizeof p);
+            for (int a = 0; a < 3; a++) to[a] = kind == 2 ? p[a] : from[a] + shot[i].v[a];
+        } else reach = 0;
+        if (reach) for (int n = 0; n < nears; n++) {
+            int c = nearby[n].c, k = nearby[n].k;
+            double x, z, ax, az;
+            if (k < 0 || dead_at[c][k] || !place_of(map, &col[c], k, 0, &x, &z, &ax, &az) || passes(from, to, x, z) > reach) continue;
+            if (reach > 50) { destroy(m, c, k, x, z, ax, az); blown++; east = col[c].east; continue; }
+            shot[i].spent = 1;
+            if (++holes[c][k] >= 3) { destroy(m, c, k, x, z, ax, az); destroyed(m, 1, col[c].east); }
+            else damage_say(m, col[c].east ? "You Hit a" : "You Hit an", col[c].east ? "German Truck" : "Allied Truck");
+            break;
+        }
+        if (blown) destroyed(m, blown, east);
+        if (kind != 2 || !mine) { shot[i].kind = kind == 2 ? 0 : kind; shot[i].spent = 0; continue; }
+        if (was != 2) shot[i].spent = 0;
+        shot[i].kind = 2; memcpy(shot[i].at, p, sizeof p);
+        for (int a = 0; a < 3; a++) shot[i].v[a] = (int16_t)(r[0x14 + a * 2] | r[0x15 + a * 2] << 8) / (double)rate / 8;
     }
 }
 
@@ -172,7 +251,11 @@ int traffic_next(Machine *m, const uint8_t *map, int i, int32_t x, int32_t z, in
     double back = ago(m);
     for (; i < nears; i++) {
         double a, b, ax, az;
-        if (!place_of(map, &col[nearby[i].c], nearby[i].k, back, &a, &b, &ax, &az)) continue;
+        int k = nearby[i].k, c = nearby[i].c;
+        if (k < 0) {
+            if (rounds - back < wreck[-1 - k].born) continue;
+            a = wreck[-1 - k].x; b = wreck[-1 - k].z; ax = wreck[-1 - k].ax; az = wreck[-1 - k].az;
+        } else if ((dead_at[c][k] && rounds - back >= dead_at[c][k]) || !place_of(map, &col[c], k, back, &a, &b, &ax, &az)) continue;
         if (a < x - 4096 || a >= x + 4096 || b < z - 4096 || b >= z + 4096) continue;
         nearby[i].x = a; nearby[i].z = b; nearby[i].ax = ax; nearby[i].az = az;
         at[0] = (int32_t)floor(a); at[1] = 0; at[2] = (int32_t)floor(b);
@@ -189,6 +272,7 @@ const double *traffic_frac(void) { return frac; }
  * effects.c for the grey ones; from dark to light */
 static const uint8_t green[3][3] = {{160, 159, 164}, {29, 28, 27}, {FX_COLOUR + 7, FX_COLOUR + 7, FX_COLOUR + 7}};       /* body, canvas, windscreen */
 static const uint8_t grey[3][3] = {{FX_COLOUR + 8, FX_COLOUR + 9, FX_COLOUR + 10}, {FX_COLOUR + 9, FX_COLOUR + 10, FX_COLOUR + 11}, {FX_COLOUR + 7, FX_COLOUR + 7, FX_COLOUR + 7}};
+static const uint8_t black[3][3] = {{FX_COLOUR + 6, FX_COLOUR + 6, FX_COLOUR + 7}, {FX_COLOUR + 6, FX_COLOUR + 7, FX_COLOUR + 8}, {FX_COLOUR + 6, FX_COLOUR + 6, FX_COLOUR + 6}};   /* burnt out */
 #define TYRE (FX_COLOUR + 6)
 static double ax, az;                        /* where its bonnet points */
 static const uint8_t (*paint)[3];
@@ -210,32 +294,34 @@ static void box(double x0, double x1, double y0, double y1, double z, double top
 static void wheel(double x, double z) {
     P3 p[6], mid = at_(x, 4, 0);
     for (int i = 0; i < 6; i++) p[i] = at_(x + 4.4 * cos(i * M_PI / 3), 4 + 4 * sin(i * M_PI / 3), z);
-    static const uint8_t black[3] = {TYRE, TYRE, TYRE};
-    side(p, 6, &mid, black);
+    static const uint8_t c[3] = {TYRE, TYRE, TYRE};
+    side(p, 6, &mid, c);
 }
 
 int traffic_model(uint8_t *seg, int i, int x, int y, int z) {
     if (i < 0 || i >= nears) return 0;
-    const Column *c = &col[nearby[i].c];
+    int burnt = nearby[i].k < 0;
     double far_ = sqrt((double)x * x + (double)y * y + (double)z * z);
     ax = nearby[i].ax; az = nearby[i].az;
-    paint = c->east ? grey : green;
+    paint = burnt ? black : col[nearby[i].c].east ? grey : green;
     shape_begin(x, y, z);
     /* the parts stand in a row: those on the far side of the eye first */
     double e = shape_eye[0] * ax + shape_eye[2] * az;
     for (int n = 0; n < 3; n++) {
         int part = e > 0 ? n : 2 - n;
         if (part == 0) {                     /* the load, under canvas, open at the back */
-            if (far_ < 5000) {
+            if (burnt) box(-26, 0, 1, 7, 7, 6, paint[0], 0, 0);
+            else if (far_ < 5000) {
                 box(-26, 0, 5, 10, 7, 7, paint[0], 0, 0);
                 box(-26, 0, 10, 17, 7, 6.5, paint[1], 0, paint[2]);
                 box(-26, 0, 17, 22, 6.5, 3, paint[1], 0, 0);
             } else box(-26, 0, 4, 21, 7, 4.5, paint[1], 0, 0);
         } else if (part == 1) {              /* the cab, lower than the load */
-            box(2, 12, 4, 11, 6.5, 6.5, paint[0], 0, 0);
+            box(2, 12, burnt ? 1 : 4, 11, 6.5, burnt ? 5 : 6.5, paint[0], 0, 0);
+            if (burnt) continue;
             box(2, far_ < 5000 ? 11 : 12, 11, 17, 6, 5.5, paint[0], paint[2], 0);
-        } else if (far_ < 9000) box(12, 25, 4, 11, 4.5, 4, paint[0], 0, 0);
+        } else if (far_ < 9000) box(12, 25, burnt ? 1 : 4, burnt ? 8 : 11, 4.5, 4, paint[0], 0, 0);
     }
-    if (far_ < 3500) for (int s = -1; s <= 1; s += 2) { wheel(-17, s * 7.6); wheel(18, s * 7.6); }
+    if (far_ < 3500 && !burnt) for (int s = -1; s <= 1; s += 2) { wheel(-17, s * 7.6); wheel(18, s * 7.6); }
     return shape_write(seg, 34);
 }

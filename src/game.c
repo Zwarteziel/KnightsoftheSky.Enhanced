@@ -55,7 +55,7 @@ static void defaults(Config *c) {
 }
 
 /* Ctrl+T: the time of day.
- * Ctrl+G: the gyroscope of rotary engines on / off.
+ * Ctrl+G: the gyroscope of rotary engines on / off. Ctrl+E: damage to the engine.
  * Ctrl+F11 / Ctrl+F12: slower / faster (the core would change the speed of
  * the processor, which is no use here) */
 static int key(Machine *m, int sdl, int down, int repeat, int mods) {
@@ -65,6 +65,14 @@ static int key(Machine *m, int sdl, int down, int repeat, int mods) {
         gyro_on = !gyro_on;
         host_ini_set("game", "gyro", gyro_on ? "1" : "0");
         host_status(gyro_status());
+        return 1;
+    }
+    if (sdl == 8 && (mods & 0xC0) && !(mods & 0x303) && in_flight) {   /* Ctrl+E */
+        if (!down || repeat) return 1;
+        engine_damage = !engine_damage;
+        host_ini_set("game", "engine_damage", engine_damage ? "1" : "0");
+        if (!engine_damage) engine_reset();
+        host_status(!engine_damage ? "Engine damage off" : !smooth_base() ? "Engine damage needs Rev. 2 of the game" : flight_alone(m, smooth_base()) ? "Engine damage on" : "Engine damage on: no effect head to head");
         return 1;
     }
     if (sdl == 23 && (mods & 0xC0) && !(mods & 0x303)) {   /* Ctrl+T */
@@ -129,8 +137,15 @@ static void ini_write(FILE *f, const Config *c) {
         "; change. 0 = the original messages\n"
         "damage_reports=%d\n"
         "; Lorries that drive on the roads, green ones west of the front and grey ones east\n"
-        "; of it, as in the Amiga version. They are scenery: you cannot hit them. 0 = none\n"
-        "traffic=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees, effects, damage_reports, traffic);
+        "; of it, as in the Amiga version. 0 = none\n"
+        "traffic=%d\n"
+        "; Three bullets or a bomb destroy one of them: 1 = yes (default), 0 = they cannot\n"
+        "; be hit. It does not count for a mission or your score\n"
+        "traffic_hits=%d\n"
+        "; Damage to the engine, not in the original: 1 = a hit can damage your engine or\n"
+        "; that of an opponent. It loses power, misses and smokes; yours can stop for\n"
+        "; good. 0 = off (default). Ctrl+E switches it while you fly. Not head to head\n"
+        "engine_damage=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees, effects, damage_reports, traffic, traffic_hits, engine_damage);
     fprintf(f,
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
@@ -147,6 +162,8 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "far_detail")) { far_detail = atoi(v) != 0; return 1; }
     if (!strcmp(k, "view_distance")) { view_distance = atoi(v) != 0; return 1; }
     if (!strcmp(k, "traffic")) { traffic = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "traffic_hits")) { traffic_hits = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "engine_damage")) { engine_damage = atoi(v) != 0; return 1; }
     if (!strcmp(k, "damage_reports")) { damage_reports = atoi(v) != 0; return 1; }
     if (!strcmp(k, "effects")) { effects = atoi(v) != 0; return 1; }
     if (!strcmp(k, "trees")) { trees = atoi(v) != 0; return 1; }

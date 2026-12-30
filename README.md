@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.8.0
+Version 1.9.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -32,7 +32,7 @@ _Graphics_
 - **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height, in shades that follow the sun. They stand where the trees of the original stand. `trees=0` in the ini file gives the original.
 - **Explosions and smoke**: A crash was one flickering star. It is now a ball of fire with flying pieces, a burning wreck and a column of smoke that you can see for about twenty seconds. Bombs and bullets throw up earth, or water over the sea, anti-aircraft fire leaves clouds, and a burning aeroplane trails smoke. It only changes what you see. `effects=0` in the ini file gives the original.
 - **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places, some as low as in the PC's files and some as high as on the Amiga, in shades of the grass around them. They are scenery: you cannot hit them. `hills=0` in the ini file removes them.
-- **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row: green ones west of the front, grey ones east of it. They are scenery: you cannot hit them. `traffic=0` in the ini file removes them.
+- **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row: green ones west of the front, grey ones east of it. Three bullets or a bomb destroy one, and its wreck stays by the side of the road. It does not count for a mission or your score. In the ini file `traffic_hits=0` makes them scenery that you cannot hit, and `traffic=0` removes them.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
@@ -45,6 +45,7 @@ _Gameplay_
 - **Pacing**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
 - **Flight model fix**: The original flight model rounded steering calculations down, making planes turn faster to one side or the other.
 - **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. (Off by default)
+- **Engine damage**: On the Amiga a hit could damage your engine, on the PC it could not. An option adds it: a damaged engine has less power, misses and smokes, a crippled one can hardly keep you in the air, and after a third hit it stops for good and you have to glide down. You can damage the engine of an opponent too. `engine_damage=1` in the ini file or Ctrl+E. (Off by default)
 - **Damage reports**: When a control breaks, the message now says what you can no longer do, and whether bullets or flak did it. It stays for three seconds, and harmless hits no longer wipe it out. For an aeroplane that you hit, it names the part you damaged. The damage itself is the same as in the original. `damage_reports=0` in the ini file gives the original messages.
 - **End flights**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
@@ -61,7 +62,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.8.0.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.9.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 
@@ -122,6 +123,7 @@ Added by Knights of the Sky Enhanced:
 | Ctrl+F11 / Ctrl+F12 | Slower / faster flight (saved) |
 | Ctrl+T | Time of day: by the mission orders, day, dawn, dusk, random (saved) |
 | Ctrl+G | Pull of a rotary engine on/off |
+| Ctrl+E | Engine damage on/off, in flight (saved) |
 
 Q ends the flight as a landing on the spot: in the World War I campaign an
 unfinished mission has failed, and far from home or behind the lines it takes

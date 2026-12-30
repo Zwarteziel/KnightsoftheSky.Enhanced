@@ -9,4 +9,6 @@ int effects_next(const Machine *m, int i, int32_t x, int32_t z, int32_t *at);
 int effects_extra(Machine *m, uint8_t *seg, int i, int x, int y, int z);
 int effects_water(Machine *m, int32_t x, int32_t z);   /* world.c: is it over water */
 void effects_reset(void);
+void effects_puff(Machine *m, int32_t x, int32_t y, int32_t z, int thick);   /* smoke of a damaged engine */
+void effects_blast(Machine *m, int32_t x, int32_t z);             /* a lorry goes up */
 #endif
