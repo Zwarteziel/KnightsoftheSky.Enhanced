@@ -114,7 +114,10 @@ static void ini_write(FILE *f, const Config *c) {
         "far_detail=%d\n"
         "; See further: 1 = more of the land, and trees, houses and aerodromes at up to\n"
         "; about twice the distance (default), 0 = the original\n"
-        "view_distance=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance);
+        "view_distance=%d\n"
+        "; Low hills in open country: 1 = yes (default), 0 = no. The models are in the\n"
+        "; game's own files, but only the Amiga version used them. You cannot hit them\n"
+        "hills=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills);
     fprintf(f,
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
@@ -130,6 +133,7 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "drift_fix")) { drift_fix = atoi(v) != 0; return 1; }
     if (!strcmp(k, "far_detail")) { far_detail = atoi(v) != 0; return 1; }
     if (!strcmp(k, "view_distance")) { view_distance = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "hills")) { hills = atoi(v) != 0; return 1; }
     if (!strcmp(k, "gyro_strength")) { gyro_strength = atoi(v); if (gyro_strength < 0) gyro_strength = 0; if (gyro_strength > 300) gyro_strength = 300; return 1; }
     if (!strcmp(k, "gyro")) { gyro_on = atoi(v) != 0; return 1; }
     if (!strcmp(k, "colours")) { colours = atoi(v) != 0; return 1; }

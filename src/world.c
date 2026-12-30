@@ -12,14 +12,23 @@
  * what lies one square further, and the objects of all of them. The loops of
  * the game do the work: before their first square (the furthest come first)
  * its entry in the tables is filled in for each extra square in turn.
- * The limit is the game's 16-bit sums: nothing beyond 32767 units. */
+ * The limit is the game's 16-bit sums: nothing beyond 32767 units.
+ *
+ * hills=1: GROUND3D.RB holds two models of hills, objects 57 and 58, that no
+ * square of the map uses. The Amiga version has the same two, twice as high,
+ * and puts them on every square with neither a ground tile nor objects (a
+ * quarter of the map). So does this, with the game's own models, but always
+ * in the same places. The lists of objects 41 to 44 are empty in the map
+ * files; they get the hills. Only the routine that draws a square is told
+ * about them: for the rest of the game, which looks for things to hit or to
+ * bomb, those squares stay empty. */
 #include <math.h>
 #include <string.h>
 #include "kots.h"
 
-int far_detail = 1, view_distance = 1;
+int far_detail = 1, view_distance = 1, hills = 1;
 
-enum { LOD, NEAR, TILES, LOOP1, LOOP2, LOOP3 };      /* + WORLD_HOOK */
+enum { LOD, NEAR, TILES, LOOP1, LOOP2, LOOP3, SQUARE, LISTED, DRAWN };      /* + WORLD_HOOK */
 static uint16_t t_dx, t_dz, t_idx, t_x, t_z, t_n, v_x, v_z, v_h, v_mat, v_zoom;
 static int active, pos, count; static int8_t extra[32][2]; static uint8_t kept[6][2];
 static uint32_t found;
@@ -28,10 +37,85 @@ static uint16_t rd(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
 static void wr(uint8_t *p, int v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 static const uint8_t *called(const uint8_t *call) { return call + 3 + (int16_t)rd(call + 1); }
 
+/* ------------------------------------------------------------ the hills */
+#define LISTS 0x1000            /* the lists of objects, after the 64 x 64 bytes that say which list a square has */
+#define LIST 158                /* bytes: 8 boxes of 8 words, 7 limits and the root, 7 pairs of branches */
+#define HILL_LIST 41
+#define HILL_A 57               /* and 58 */
+
+static const struct { int n; struct { int16_t object, x, z; } hill[3]; } groups[4] = {   /* from west to east */
+    {3, {{57, -384, -272}, {57, 392, 2256}, {58, 992, 256}}},
+    {2, {{58, -3000, -2720}, {57, 2400, 226}}},
+    {3, {{58, -1000, -720}, {58, -300, -1720}, {57, 1400, 2726}}},
+    {3, {{57, -600, 120}, {58, 400, 2026}, {57, 2200, 720}}},
+};
+
+/* which of the four groups: no pattern, but the same in every flight */
+static int group_of(unsigned square) {
+    uint32_t h = square * 0x9E3779B1u;
+    h ^= h >> 15; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u;
+    return (int)(h >> 30);
+}
+
+static void fill_lists(uint8_t *l) {
+    for (int g = 0; g < 4; g++) {
+        uint8_t *r = l + (HILL_LIST + g) * LIST;
+        int n = groups[g].n;
+        if (rd(r + 14) == (uint16_t)groups[g].hill[0].object) continue;   /* done */
+        memset(r + 128, 0, LIST - 128);
+        for (int i = 0; i < 8; i++) {
+            uint8_t *b = r + i * 16;
+            int used = i < n, x = used ? groups[g].hill[i].x : 0, z = used ? groups[g].hill[i].z : 0;
+            const int w[8] = {x - 100, 0, z - 100, x + 100, 200, z + 100, 0, used ? groups[g].hill[i].object : -1};
+            for (int k = 0; k < 8; k++) wr(b + k * 2, w[k]);
+        }
+        for (int i = 0; i < n - 1; i++) {    /* west of the limit: box i; east of it: the rest */
+            wr(r + 128 + i * 2, groups[g].hill[i].x + 100);
+            r[144 + i * 2] = (uint8_t)(0x80 | i);
+            r[145 + i * 2] = (uint8_t)(i < n - 2 ? i + 1 : 0x80 | (i + 1));
+        }
+    }
+}
+
+/* Twice as high, as on the Amiga: the points, and the planes of the faces
+ * (10 bytes: a normal and the 32-bit product of it with a point, negative) */
+static void raise_hill(uint8_t *seg, int object) {
+    uint8_t *pair = seg + rd(seg + 2 + object * 2);
+    for (int i = 0; i < 2; i++) {            /* the near and the far model */
+        uint32_t at = rd(pair + i * 4 + 2);
+        if (at + 162 + 66 > 0x10000) return;
+        uint8_t *q = seg + at, *v = q + 162;
+        int top = 0;
+        if (rd(q + 4) != 11 || rd(q + 6) != 11) return;
+        for (int k = 0; k < 11; k++) if ((int16_t)rd(v + k * 6 + 2) > top) top = (int16_t)rd(v + k * 6 + 2);
+        if (top != 100) continue;            /* not this model, or done */
+        for (int k = 0; k < 11; k++) {
+            uint8_t *p = q + 8 + k * 10;
+            double a = (int16_t)rd(p), b = (int16_t)rd(p + 2), c = (int16_t)rd(p + 4), d = (int32_t)(rd(p + 6) | (uint32_t)rd(p + 8) << 16);
+            double s = sqrt((a * a + b * b + c * c) / (a * a + b * b / 4 + c * c));
+            int32_t e = (int32_t)lrint(d * s);
+            wr(p, (int)lrint(a * s)); wr(p + 2, (int)lrint(b / 2 * s)); wr(p + 4, (int)lrint(c * s));
+            wr(p + 6, e); wr(p + 8, e >> 16);
+            wr(v + k * 6 + 2, (int16_t)rd(v + k * 6 + 2) * 2);
+        }
+    }
+}
+
+/* The hills take time to draw. When a round is late the game makes its next
+ * step longer, and the flight would go differently. So the processor is
+ * (almost) infinitely fast while it is busy with a hill. */
+static double kept_ips;
+static void quick(Machine *m, int on) {
+    if (on == (kept_ips > 0) || !m->in_slice) return;
+    m->slice_t0 += (double)(m->cpu.icount - m->slice_ic0) / m->ips_run;   /* the time so far, at the old speed */
+    m->slice_ic0 = m->cpu.icount;
+    if (on) { kept_ips = m->ips_run; m->ips_run *= 50; } else { m->ips_run = kept_ips; kept_ips = 0; }
+}
+
 void world_look(Machine *m, uint32_t base) {
     uint32_t *hook = m->cpu.hook_lin + WORLD_HOOK;
     if (base == found) return;
-    found = base; active = 0;
+    found = base; active = 0; kept_ips = 0;
     memset(hook, 0, WORLD_HOOKS * sizeof *hook);
     if (!base) return;
     static const uint8_t lod[] = {0x3B, 0xD0, 0x77, 0xF0, 0x8B, 0xF3}, loop[] = {0x83, 0x7E, 0xF2, 0x15, 0x7D}, near_[] = {0x83, 0x7E, 0x06, 0x0C, 0x7D, 0x03, 0xE9};
@@ -50,6 +134,7 @@ void world_look(Machine *m, uint32_t base) {
         else if (p[5] == 0x16 && n < 3) o[n++] = i;
     }
     if (l) hook[LOD] = l;
+    int drawn = l && m->mem[l + 0x35] == 0x5D && m->mem[l + 0x36] == 0xCB;   /* pop bp / retf */
     if (m->cpu.hook_n < WORLD_HOOK + WORLD_HOOKS) m->cpu.hook_n = WORLD_HOOK + WORLD_HOOKS;
     if (!t || n < 3 || !v_mat || !v_zoom) return;
     /* the routine for the ground of a square, for its list of objects, and
@@ -60,6 +145,11 @@ void world_look(Machine *m, uint32_t base) {
     t_dx = rd(g + 0xF); t_dz = rd(g + 0x36); t_idx = rd(g + 0x5D); t_z = rd(g + 0x8B); v_z = rd(g + 0x8F); v_h = rd(g + 0x93); t_x = rd(g + 0x9B); v_x = rd(g + 0x9F); t_n = rd(d + 0x64);
     hook[TILES] = t; hook[LOOP1] = o[0]; hook[LOOP2] = o[1]; hook[LOOP3] = o[2];
     hook[NEAR] = (uint32_t)(a + 0x18 - m->mem);
+    /* mov al,[es:bx+di] / here: mov [bp-4],al / cmp al,FF; and the end */
+    static const uint8_t square[] = {0x26, 0x8A, 0x01, 0x88, 0x46, 0xFC, 0x3C, 0xFF, 0x74};
+    if (drawn && !memcmp(a + 0x94, square, sizeof square) && !memcmp(a + 0xCE, "\x5E\x5F\x8B\xE5\x5D\xCB", 6)) {
+        hook[SQUARE] = (uint32_t)(a + 0x97 - m->mem); hook[LISTED] = (uint32_t)(a + 0xCE - m->mem); hook[DRAWN] = l + 0x35;
+    }
 }
 
 /* can a ball around this point (from the camera) be in the picture? The
@@ -89,7 +179,13 @@ static void squares(const uint8_t *ds) {
 
 void world_hook(Machine *m, int k) {
     CPU *c = &m->cpu;
+    if (k == LISTED || k == DRAWN) { quick(m, 0); return; }
     if (k == LOD) {
+        if (hills && m->cpu.hook_lin[WORLD_HOOK + DRAWN]) {
+            int object = rd(m->mem + ((uint32_t)c->s[SS] << 4) + (uint16_t)(CPU_W(c, BP) + 6));
+            uint8_t *seg = m->mem + ((uint32_t)c->s[ES] << 4);
+            if ((object == HILL_A || object == HILL_A + 1) && rd(seg) == 64) { raise_hill(seg, object); quick(m, 1); }
+        }
         if (far_detail && CPU_W(c, AX) == 2000) CPU_W(c, AX) = 0x7FFF;
         return;
     }
@@ -97,6 +193,16 @@ void world_hook(Machine *m, int k) {
     if (dl + 0x10000 > 0xA0000 || sl + 0x10000 > 0xA0000) return;
     uint8_t *ds = m->mem + dl, *f = m->mem + sl;
     uint16_t bp = CPU_W(c, BP);
+    if (k == SQUARE) {                       /* AL = the list of square BX, FF = none */
+        uint32_t at = ((uint32_t)c->s[ES] << 4) + CPU_W(c, DI);
+        uint16_t sq = CPU_W(c, BX);
+        if (!hills || (CPU_W(c, AX) & 0xFF) != 0xFF || sq > 0xFFF || at < 0x1000 || at + LISTS + 64 * LIST > 0xA0000) return;
+        if (m->mem[at - 0x1000 + sq] != 0xFF) return;   /* the ground tiles come before the lists */
+        fill_lists(m->mem + at + LISTS);
+        CPU_W(c, AX) = (uint16_t)((CPU_W(c, AX) & 0xFF00) | (HILL_LIST + group_of(sq)));
+        quick(m, 1);
+        return;
+    }
     if (k == NEAR) {                         /* the objects of all squares, not only of 12 and up */
         int i = rd(f + (uint16_t)(bp + 6)) * 2;
         if (view_distance && i < 24 && in_view(ds, (int16_t)rd(ds + (uint16_t)(t_x + i)) + (int16_t)rd(ds + v_x), (int16_t)rd(ds + v_h), (int16_t)rd(ds + (uint16_t)(t_z + i)) + (int16_t)rd(ds + v_z), 5800))

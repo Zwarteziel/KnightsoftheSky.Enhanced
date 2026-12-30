@@ -99,8 +99,8 @@ void mt32_hook(Machine *m);
 
 /* world.c: the landscape further away */
 #define WORLD_HOOK (MT32_HOOK + 1)
-#define WORLD_HOOKS 6
-extern int far_detail, view_distance;
+#define WORLD_HOOKS 9
+extern int far_detail, view_distance, hills;
 void world_look(Machine *m, uint32_t base);
 void world_hook(Machine *m, int k);
 
