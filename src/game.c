@@ -28,10 +28,10 @@ static void set_speed(int percent) {
     speed = speeds[best].percent; round_ticks = speeds[best].ticks;
 }
 
-/* The views: 1 front, 2 back, 3 right, 4 left. For the right stick and the
+/* The views: 1 front, 2 back, 3 left, 4 right. For the right stick and the
  * hat: right, up-right, up, up-left, left, down-left, down, down-right,
  * forward. */
-static const int look_keys[9] = {0x04, 0x04, 0x02, 0x05, 0x05, 0x03, 0x03, 0x03, 0x02};
+static const int look_keys[9] = {0x05, 0x05, 0x02, 0x04, 0x04, 0x03, 0x03, 0x03, 0x02};
 
 /* gamepad: SDL_GamepadButton numbers (game code does not include SDL) */
 enum { PAD_X = 2, PAD_Y = 3, PAD_BACK = 4, PAD_START = 6, PAD_LB = 9, PAD_RB = 10, PAD_UP = 11, PAD_DOWN = 12, PAD_LEFT = 13, PAD_RIGHT = 14 };
