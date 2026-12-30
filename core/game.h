@@ -149,6 +149,10 @@ typedef struct GameInfo {
     /* monitor=auto: 1 = EGA monitor, 0 = VGA monitor, asked for every frame
      * (e.g. VGA once the game has set VGA colours); NULL = ega_monitor */
     int (*monitor_ega)(struct Machine *m);
+    /* the characters of the DOS text screens: 16 = VGA (9 x 16, a picture of
+     * 720 x 400), 14 = EGA (8 x 14, 640 x 350), 8 = CGA (8 x 8, 640 x 200);
+     * 0 = those of the monitor the game is mostly played with */
+    int text_lines;
     /* game-specific lines of the [game] section of the ini file */
     void (*ini_write)(FILE *f, const Config *c);
     /* a key of the ini file the core does not know (any section but the

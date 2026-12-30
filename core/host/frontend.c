@@ -709,7 +709,7 @@ static void update_layout(App *a) {
     int ww, wh;
     SDL_GetRenderOutputSize(a->ren, &ww, &wh);
     double src_w = 320, src_h = a->cfg.aspect ? 240 : 200;
-    if (a->tex_w == 640 && a->tex_h == 200) { src_w = 640; src_h = a->cfg.aspect ? 480 : 400; }
+    if (a->tex_h <= 400 && a->tex_w >= 640 && a->tex_w <= 720) { src_w = 640; src_h = a->cfg.aspect ? 480 : 400; }
     double s = SDL_min(ww / src_w, wh / src_h);
     if (a->cfg.integer_only && s >= 1) s = SDL_floor(s);
     a->dst.w = (float)(src_w * s); a->dst.h = (float)(src_h * s);
