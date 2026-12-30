@@ -99,17 +99,19 @@ void mt32_hook(Machine *m);
 
 /* world.c: the landscape further away */
 #define WORLD_HOOK (MT32_HOOK + 1)
-#define WORLD_HOOKS 9
+#define WORLD_HOOKS 10
 extern int far_detail, view_distance, hills;
 #define HILL_COLOUR 215         /* colours 215-220: not used by the game in flight */
 #define HILL_SHADES 6
 /* trees.c */
 #define TREE_COLOUR 176         /* and these too */
 #define TREE_COLOURS 12
+/* effects.c */
+#define FX_COLOUR 188           /* to 207 */
+#define FX_COLOURS 20
+extern int effects; extern const uint8_t fx_rgb[FX_COLOURS][3];
 extern int trees; extern const uint8_t tree_rgb[TREE_COLOURS][3];
 int tree_model(uint8_t *seg, int object, int x, int y, int z, uint32_t which);
-void tree_drawn(void);
-void tree_forget(void);
 void world_look(Machine *m, uint32_t base);
 void world_hook(Machine *m, int k);
 

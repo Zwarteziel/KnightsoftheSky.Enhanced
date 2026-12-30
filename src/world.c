@@ -26,11 +26,14 @@
 #include <string.h>
 #include "kots.h"
 #include "light.h"
+#include "shape.h"
+#include "effects.h"
 
 int far_detail = 1, view_distance = 1, hills = 1;
 
-enum { LOD, NEAR, TILES, LOOP1, LOOP2, LOOP3, SQUARE, LISTED, DRAWN };      /* + WORLD_HOOK */
+enum { LOD, NEAR, TILES, LOOP1, LOOP2, LOOP3, SQUARE, LISTED, DRAWN, OVER };      /* + WORLD_HOOK */
 static uint16_t t_dx, t_dz, t_idx, t_x, t_z, t_n, v_x, v_z, v_h, v_mat, v_zoom;
+static uint16_t v_gseg, v_seg, v_x0, v_z0, far_ip; static uint32_t tiles, far_at; static int next_, calling;
 static uint16_t v_box;             /* where the game keeps the box of the object it draws */
 static int active, pos, count; static int8_t extra[32][2]; static uint8_t kept[6][2];
 static uint32_t found;
@@ -142,10 +145,15 @@ static void quick(Machine *m, int on) {
     if (on) { kept_ips = m->ips_run; m->ips_run *= 50; } else { m->ips_run = kept_ips; kept_ips = 0; }
 }
 
+int effects_water(Machine *m, int32_t x, int32_t z) {
+    int s = (z >> 13) * 64 + (x >> 13);
+    return tiles && s >= 0 && s < 4096 && m->mem[tiles + (uint32_t)s] >= 18 && m->mem[tiles + (uint32_t)s] <= 22;
+}
+
 void world_look(Machine *m, uint32_t base) {
     uint32_t *hook = m->cpu.hook_lin + WORLD_HOOK;
     if (base == found) return;
-    found = base; active = 0; kept_ips = 0; tree_forget();
+    found = base; active = 0; kept_ips = 0; shape_forget(); effects_reset(); tiles = 0; calling = 0;
     memset(hook, 0, WORLD_HOOKS * sizeof *hook);
     if (!base) return;
     static const uint8_t lod[] = {0x3B, 0xD0, 0x77, 0xF0, 0x8B, 0xF3}, loop[] = {0x83, 0x7E, 0xF2, 0x15, 0x7D}, near_[] = {0x83, 0x7E, 0x06, 0x0C, 0x7D, 0x03, 0xE9};
@@ -181,6 +189,15 @@ void world_look(Machine *m, uint32_t base) {
     v_box = 0;
     for (const uint8_t *p = m->mem + base; p < m->mem + base + 0xD000 && !v_box; p++)
         if (p[0] == 0xC4 && p[1] == 0x1E && !memcmp(p + 4, "\x26\x8B\x47\x04\x26\x03\x47\x0A", 8)) v_box = rd(p + 2);
+    /* 0D before it: mov ax,[ground] / mov [segment],ax; 52h after it: call far draw */
+    const uint8_t *vb = 0;
+    if (v_box) for (vb = m->mem + base; !(vb[0] == 0xC4 && vb[1] == 0x1E && !memcmp(vb + 4, "\x26\x8B\x47\x04\x26\x03\x47\x0A", 8)); vb++) ;
+    /* the loop over the squares goes on: mov bx,[bp+6] / shl bx,1 / mov word [bx+count],0 */
+    if (drawn && vb && vb[-13] == 0xA1 && vb[-10] == 0xA3 && vb[0x52] == 0x9A && !memcmp(a + 0x15F, "\x8B\x5E\x06\xD1\xE3\xC7\x87", 7) && a[0xEB] == 0x03 && a[0xEC] == 0x06 && a[0xFF] == 0x03 && a[0x100] == 0x06) {
+        v_gseg = rd(vb - 12); v_seg = rd(vb - 9); far_ip = rd(vb + 0x53); far_at = (uint32_t)(vb + 0x55 - m->mem);   /* the segment: read later, the program may not have been relocated yet */
+        v_x0 = rd(a + 0xED); v_z0 = rd(a + 0x101);
+        hook[OVER] = (uint32_t)(a + 0x15F - m->mem);
+    }
     if (drawn && v_box && !memcmp(a + 0x94, square, sizeof square) && !memcmp(a + 0xCE, "\x5E\x5F\x8B\xE5\x5D\xCB", 6)) {
         hook[SQUARE] = (uint32_t)(a + 0x97 - m->mem); hook[LISTED] = (uint32_t)(a + 0xCE - m->mem); hook[DRAWN] = l + 0x35;
     }
@@ -213,13 +230,30 @@ static void squares(const uint8_t *ds) {
 
 void world_hook(Machine *m, int k) {
     CPU *c = &m->cpu;
-    if (k == DRAWN) tree_drawn();
+    if (k == DRAWN) shape_drawn();
     if (k == LISTED || k == DRAWN) { quick(m, 0); return; }
     if (k == LOD) {
         if (m->cpu.hook_lin[WORLD_HOOK + DRAWN] && (uint32_t)c->s[ES] << 4 < 0x90000) {
             const uint8_t *arg = m->mem + ((uint32_t)c->s[SS] << 4) + (uint16_t)(CPU_W(c, BP) + 6);   /* object, x, y, z */
             int object = rd(arg);
             uint8_t *seg = m->mem + ((uint32_t)c->s[ES] << 4);
+            uint32_t data = (uint32_t)c->s[DS] << 4;
+            if (effects && m->cpu.hook_lin[WORLD_HOOK + OVER] && (calling || rd(seg) == 7) && data < 0x90000) {
+                uint16_t ground = (uint16_t)rd(m->mem + data + v_gseg);
+                uint8_t *room = m->mem + ((uint32_t)ground << 4);
+                int x = (int16_t)rd(arg + 2), y = (int16_t)rd(arg + 4), z = (int16_t)rd(arg + 6), at = -1;
+                if (rd(room) == 64 && (uint32_t)ground << 4 < 0x90000) {
+                    if (calling) at = effects_extra(m, room, next_, x, y, z);
+                    else if (object < 5) {      /* the caller has the record in [bp-2] */
+                        const uint8_t *sf = m->mem + ((uint32_t)c->s[SS] << 4);
+                        uint16_t r = rd(sf + (uint16_t)(rd(sf + CPU_W(c, BP)) - 2));
+                        int off = r - smooth_records();
+                        if (smooth_records() && off >= 0 && off % 0x7E == 0) at = effects_model(m, room, off / 0x7E, m->mem + data + r, x, y, z);
+                    }
+                }
+                if (at > 0) { c->s[ES] = ground; CPU_W(c, BX) = (uint16_t)at; CPU_W(c, AX) = 0x7FFF; quick(m, 1); return; }
+                if (at == 0 || calling) { c->ip = (uint16_t)(c->ip + 0x35); return; }   /* nothing to see */
+            }
             if (trees && object < 2 && rd(seg) == 64) {
                 const uint8_t *fp = m->mem + ((uint32_t)c->s[DS] << 4) + v_box;
                 int at = tree_model(seg, object, (int16_t)rd(arg + 2), (int16_t)rd(arg + 4), (int16_t)rd(arg + 6), rd(fp));
@@ -239,9 +273,27 @@ void world_hook(Machine *m, int k) {
     if (dl + 0x10000 > 0xA0000 || sl + 0x10000 > 0xA0000) return;
     uint8_t *ds = m->mem + dl, *f = m->mem + sl;
     uint16_t bp = CPU_W(c, BP);
+    if (k == OVER) {                         /* square [bp+6] has been drawn: now what hangs over it */
+        if (calling) { CPU_W(c, SP) = (uint16_t)(CPU_W(c, SP) + 12); next_++; } else next_ = 0;
+        calling = 0;
+        int i = rd(f + (uint16_t)(bp + 6)) * 2, n;
+        int32_t at[3], x0 = (int32_t)(rd(ds + v_x0) | (uint32_t)rd(ds + (uint16_t)(v_x0 + 2)) << 16), z0 = (int32_t)(rd(ds + v_z0) | (uint32_t)rd(ds + (uint16_t)(v_z0 + 2)) << 16);
+        if (!effects || i > 40) return;
+        if ((n = effects_next(m, next_, x0 + 4096 + (int16_t)rd(ds + (uint16_t)(t_x + i)), z0 + 4096 + (int16_t)rd(ds + (uint16_t)(t_z + i)), at)) < 0) return;
+        /* x0, z0: a corner of the square we are over; the game counts from the
+         * middle. Call its own routine: object, x, y, z, angles, 0 */
+        next_ = n; calling = 1;
+        wr(ds + v_seg, rd(ds + v_gseg));
+        uint16_t sp = (uint16_t)(CPU_W(c, SP) - 16);
+        const int w[8] = {c->ip, c->s[CS], HILL_A, at[0] - x0 - 4096 + (int16_t)rd(ds + v_x), at[1] + (int16_t)rd(ds + v_h), at[2] - z0 - 4096 + (int16_t)rd(ds + v_z), 0, 0};
+        for (int j = 0; j < 8; j++) wr(f + (uint16_t)(sp + j * 2), w[j]);
+        CPU_W(c, SP) = sp; c->s[CS] = rd(m->mem + far_at); c->ip = far_ip;
+        return;
+    }
     if (k == SQUARE) {                       /* AL = the list of square BX, FF = none */
         uint32_t at = ((uint32_t)c->s[ES] << 4) + CPU_W(c, DI);
         uint16_t sq = CPU_W(c, BX);
+        if (at >= 0x1000 && at < 0x90000) tiles = at - 0x1000;
         if (!hills || (CPU_W(c, AX) & 0xFF) != 0xFF || sq > 0xFFF || at < 0x1000 || at + LISTS + 64 * LIST > 0xA0000) return;
         if (m->mem[at - 0x1000 + sq] != 0xFF) return;   /* the ground tiles come before the lists */
         fill_lists(m->mem + at + LISTS);

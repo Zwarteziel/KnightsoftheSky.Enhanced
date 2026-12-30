@@ -33,6 +33,7 @@
 #include <math.h>
 #include <string.h>
 #include "kots.h"
+#include "effects.h"
 #include "quat.h"
 
 int smooth_on = 1, round_ticks = 3, rudder_key;
@@ -236,6 +237,7 @@ void smooth_hook(Machine *m, int k) {
     }
     case H_DRAW:
         if (step) break;                     /* sent here by H_DRAWN */
+        effects_round(m, ds + obj, g16(ds + 0x2E2));
         if (m->log_level >= 2) {             /* tests: the flight must be the same with and without */
             uint32_t h = 2166136261u;
             for (int i = 0; i < NOBJ * OBJ; i++) h = (h ^ ds[obj + i]) * 16777619u;

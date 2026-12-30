@@ -51,7 +51,7 @@ static uint32_t pack(const float *o) {
     for (int i = 0; i < 3; i++) { int v = (int)(o[i] * 255 + .5f); q |= (uint32_t)(v < 0 ? 0 : v > 255 ? 255 : v) << (i * 8); }
     return q;
 }
-static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c == 14 || c == 146 || c == 147 || c == 153 || (c >= HILL_COLOUR && c < HILL_COLOUR + HILL_SHADES) || (c >= TREE_COLOUR && c < TREE_COLOUR + TREE_COLOURS) || (c >= 224 && c < SKY0); }
+static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c == 14 || c == 146 || c == 147 || c == 153 || (c >= HILL_COLOUR && c < HILL_COLOUR + HILL_SHADES) || (c >= TREE_COLOUR && c < TREE_COLOUR + TREE_COLOURS) || (c >= FX_COLOUR && c < FX_COLOUR + FX_COLOURS) || (c >= 224 && c < SKY0); }
 
 static uint32_t shade(const Hour *h, int col, float haze, float glow) {
     float o[3];
@@ -66,7 +66,7 @@ static uint32_t shade(const Hour *h, int col, float haze, float glow) {
     float lum = .3f * ch(day[col], 0) + .59f * ch(day[col], 1) + .11f * ch(day[col], 2);
     for (int i = 0; i < 3; i++) {
         float far_ = by_day ? ch(day[SKY0], i) : h->hor[i] + (h->glow[i] - h->hor[i]) * glow;
-        o[i] = (lum + (ch(day[col], i) - lum) * h->sat) * t[i];
+        o[i] = col >= FX_COLOUR && col < FX_COLOUR + 6 ? ch(day[col], i) : (lum + (ch(day[col], i) - lum) * h->sat) * t[i];   /* fire gives its own light */
         o[i] += (far_ - o[i]) * haze;
     }
     return pack(o);
