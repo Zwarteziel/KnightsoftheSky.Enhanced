@@ -16,6 +16,8 @@
  * one after a victory), 1 from where it will be, 2 from the ground, 3 from
  * behind it towards the other.
  *
+ * The outside views in flight are at the end of this file.
+ *
  * The camera always looks straight at an aeroplane, through a lens that makes
  * it as large at any distance. So all rounding shows: a unit is up to four
  * pixels, and the angles come from a table with steps of a third of a degree.
@@ -35,7 +37,7 @@
 #define RBLK (NOBJ * RREC)
 #define TURN (3.14159265358979 / 32768)
 
-enum { LOADED, AIM, PLACE };                 /* + REPLAY_HOOK */
+enum { LOADED, AIM, PLACE, OUTSIDE };                 /* + REPLAY_HOOK */
 static uint16_t v_ring, r_back, obj;         /* where the program keeps the blocks' segment; from ED99 back to E8F0; the records */
 static uint16_t v_x, v_y, v_z, v_place;
 static int rstep; static double rt0;         /* the picture of this round, 0 = the game's own; when the round began */
@@ -54,6 +56,8 @@ static int has(const uint8_t *p, const char *s, int n) {   /* '?' = anything */
 }
 
 const View *replay_view(void) { return viewing ? &view : NULL; }
+
+static void outside_look(Machine *m, uint32_t base);
 
 void replay_look(Machine *m, uint32_t base, uint16_t records) {
     uint32_t *hook = m->cpu.hook_lin, a = 0, b = 0, loaded = 0, aim = 0, eye = 0, place = 0;
@@ -81,6 +85,7 @@ void replay_look(Machine *m, uint32_t base, uint16_t records) {
     hook[REPLAY_HOOK + LOADED] = base + loaded;
     hook[REPLAY_HOOK + AIM] = base + aim;
     hook[REPLAY_HOOK + PLACE] = base + place + 20;
+    outside_look(m, base);
     if (m->cpu.hook_n < REPLAY_HOOK + REPLAY_HOOKS) m->cpu.hook_n = REPLAY_HOOK + REPLAY_HOOKS;
 }
 
@@ -261,11 +266,122 @@ static void place(uint8_t *ds, const uint8_t *fr, uint16_t bp) {
     }
 }
 
+/* ------------------------------------------- the outside views in flight
+ * The game works out these cameras in whole units and with its table of
+ * angles; the one that looks at an opponent divides the distances by 256
+ * first. F4 follows from where the aeroplane was three pictures ago: with
+ * smooth motion that is a place that moves once in a round, and very near.
+ * Here all of them (but F3, which follows a bomb) are worked out again without
+ * rounding, and F4 is a steady number of rounds behind. */
+#define BEHIND 4.0
+#define KEPT 16
+static uint16_t f_mode, f_zoom, f_mat, f_who, f_target, f_from[3];
+static struct { double p[3]; Quat q; } past[KEPT]; static int pasts;
+
+void flight_round(const uint8_t *ds, uint16_t records) {   /* once in a round: where the player is */
+    const uint8_t *r = ds + records;
+    double a[9], p[3];
+    for (int k = 0; k < 3; k++) p[k] = g32(r + 8 + k * 4) / 8.;
+    for (int k = 0; k < 9; k++) a[k] = (int16_t)g16(r + 0x1C + k * 2) / 32767.;
+    if (pasts) for (int k = 0; k < 3; k++) if (fabs(p[k] - past[(pasts - 1) % KEPT].p[k]) > 600) { pasts = 0; break; }
+    if (pasts >= 1 << 30) pasts -= KEPT << 20;
+    memcpy(past[pasts % KEPT].p, p, sizeof p); past[pasts % KEPT].q = quat_of(a);
+    pasts++;
+}
+
+static int then(double t, double *p, double *r) {     /* t rounds after the last one kept (so less than 0) */
+    double o[9], at = pasts - 1 + t, old = pasts > KEPT ? pasts - KEPT : 0;
+    if (!pasts) return 0;
+    if (at < old) at = old;
+    int i = (int)floor(at), j = i + 1 < pasts ? i + 1 : i;
+    double u = at - i;
+    Quat a = past[i % KEPT].q, b = past[j % KEPT].q;
+    like(&b, a);
+    for (int k = 0; k < 3; k++) p[k] = past[i % KEPT].p[k] + (past[j % KEPT].p[k] - past[i % KEPT].p[k]) * u;
+    quat_matrix((Quat){a.w + (b.w - a.w) * u, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u}, o);
+    for (int k = 0; k < 9; k++) r[k] = o[k % 3 * 3 + k / 3];   /* the camera's is the other way round */
+    return 1;
+}
+
+static void outside(uint8_t *ds) {
+    int mode = (int16_t)g16(ds + f_mode), who = g16(ds + f_who), other = g16(ds + f_target);
+    double p[3], q[3], d[3], r[9], yaw, pitch = 0, g[9], back = 50;
+    viewing = 0;
+    if (mode < 4 || mode > 13 || mode == 12 || who >= NOBJ) return;
+    for (int i = 0; i < NOBJ; i++) for (int k = 0; k < 3; k++) {
+        int32_t v = g32(ds + (uint16_t)(obj + i * OBJ + 8 + k * 4));
+        whole[i][k] = v / 8; frac[i][k] = v % 8 / 8.;
+    }
+    const uint8_t *rec = ds + (uint16_t)(obj + who * OBJ);
+    for (int k = 0; k < 3; k++) p[k] = whole[who][k] + frac[who][k];
+    for (int k = 0; k < 9; k++) g[k] = (int16_t)g16(ds + (uint16_t)(f_mat + k * 2)) / 32767.;
+    yaw = atan2((int16_t)g16(rec + 0x1C + 12), (int16_t)g16(rec + 0x1C + 16));
+    if (mode == 13) {
+        if (!then(smooth_part() - 1 - BEHIND, p, r)) return;
+        back = 0;
+    } else {
+        if (mode == 10) {                    /* from a fixed place, with a longer lens the further away it is */
+            for (int k = 0; k < 3; k++) { q[k] = p[k]; p[k] = g32(ds + f_from[k]); d[k] = p[k] - q[k]; }
+            if (d[0] == 0 && d[2] == 0) return;
+            yaw = atan2(d[0], d[2]); pitch = atan2(-d[1], sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
+        } else {
+            if (mode == 5) yaw -= M_PI / 2;
+            if (mode == 6) yaw += M_PI / 2;
+            if (mode == 7) yaw += M_PI;
+            if (mode == 8) { pitch = (int16_t)0xEAAC * TURN; p[1] += 12; }
+            if (mode == 9) { pitch = 0x1554 * TURN; p[1] -= 36; }
+            if (mode == 11) {                /* from behind the player towards the other */
+                if (other >= NOBJ || g16(ds + (uint16_t)(obj + other * OBJ)) == 0xFFFF) return;
+                for (int k = 0; k < 3; k++) d[k] = p[k] - whole[other][k] - frac[other][k];
+                if (d[0] == 0 && d[2] == 0) return;
+                yaw = atan2(d[0], d[2]); pitch = atan2(-d[1], sqrt(d[0] * d[0] + d[2] * d[2]));
+            }
+            p[1] += 12;
+        }
+        double s1 = sin(yaw), c1 = cos(yaw), s3 = sin(pitch), c3 = cos(pitch);
+        double v[9] = {c1, s1 * s3, s1 * c3, 0, c3, -s3, -s1, c1 * s3, c1 * c3};
+        memcpy(r, v, sizeof r);
+        /* the same way as the game's camera? If not, something is not as expected: leave it alone */
+        double same = g[2] * r[2] + g[5] * r[5] + g[8] * r[8];
+        if (same < (mode == 11 ? .5 : .995)) return;
+    }
+    for (int k = 0; k < 3; k++) p[k] += back * r[k * 3 + 2];
+    if (p[1] < 4) p[1] = 4;
+    int zoom = g16(ds + f_zoom);
+    if (mode == 10) { double far_ = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); view.f = 128 / (far_ < 128 ? 128 : far_ > 4096 ? 4096 : far_); }
+    else view.f = 128. / (zoom < 128 ? 128 : zoom);
+    view.x = p[0]; view.y = p[1]; view.z = p[2];
+    memcpy(view.r, r, sizeof r);
+    viewing = 1;
+    p32(ds + v_x, (int32_t)lrint(p[0])); p32(ds + v_y, (int32_t)lrint(p[1])); p32(ds + v_z, (int32_t)lrint(p[2]));
+    for (int k = 0; k < 9; k++) p16(ds + (uint16_t)(f_mat + k * 2), (int)lrint(r[k] * 32767));
+}
+
+/* the end of the routine that works out the camera: push [zoom] / mov ax,matrix / push ax / call */
+static void outside_look(Machine *m, uint32_t base) {
+    const uint8_t *c = m->mem + base;
+    uint32_t end = 0, who = 0, target = 0, from = 0;
+    pasts = 0;
+    for (uint32_t i = 0x4A00; i < 0x5A00; i++) {
+        if (has(c + i, "\xFF\x36??\xB8??\x50\x9A????\x83\xC4\x04\xA1??\xA3??\x9A????\xFF\x36", 29)) end = i;
+        if (has(c + i, "\xB8\x7E\0\xF7\x2E??\x05??\x89\x46\xE6", 13)) who = i;
+        if (!target && has(c + i, "\xFF\x36??\xFF\x36??\x0E\xE8", 10)) target = i;
+        if (has(c + i, "\xA1??\x8B\x16??\xA3??\x89\x16??\xA1??\x8B\x16??\xA3??\x89\x16??\xA1??\x8B\x16", 33)) from = i;
+    }
+    if (!end || !who || !target || !from) return;
+    f_zoom = g16(c + end + 2); f_mat = g16(c + end + 5); f_mode = g16(c + end + 29);
+    f_who = g16(c + who + 5); f_target = g16(c + target + 2);
+    if (g16(c + target + 6) != f_who || g16(c + from + 8) != v_x || g16(c + from + 22) != v_y) return;
+    for (int k = 0; k < 3; k++) f_from[k] = g16(c + from + 1 + k * 14);
+    m->cpu.hook_lin[REPLAY_HOOK + OUTSIDE] = base + end;
+}
+
 void replay_hook(Machine *m, int k) {
     CPU *c = &m->cpu;
     uint32_t dl = (uint32_t)c->s[DS] << 4;
     uint8_t *ds = m->mem + dl;
     if (!smooth_on || dl + 0x10000 > 0xA0000) return;
+    if (k == OUTSIDE) { outside(ds); return; }
     if (k == PLACE) { if (viewing) place(ds, m->mem + ((uint32_t)c->s[SS] << 4), CPU_W(c, BP)); return; }
     FRAME;
     uint32_t ring = (uint32_t)g16(ds + v_ring) << 4;

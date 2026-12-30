@@ -21,7 +21,8 @@
 int effects = 1;
 
 enum { NONE, CRASH, BOMB, FLAK, TRAIL, HIT };
-static const int lasts[] = {0, 110, 46, 40, 15, 8};        /* rounds */
+static const int lasts[] = {0, 290, 46, 40, 15, 8};        /* rounds, of 1/12 second at the default speed */
+#define BURNS 230               /* so long smoke rises from a wreck */
 #define FIRE FX_COLOUR          /* 6: from white to dark red */
 #define SMOKE (FX_COLOUR + 6)   /* 8: from black to light grey */
 #define EARTH (FX_COLOUR + 14)  /* 3 */
@@ -105,7 +106,7 @@ static double ease(double x) { return x <= 0 ? 0 : 1 - exp(-x); }
 
 /* a column of smoke from round `from` on that is fed until round `until` */
 static void column(uint32_t s, double a, double from, double until, double tall, double wide, int n, double dark) {
-    double life = 42, wx = .8, wz = .35;
+    double life = tall > 200 ? 58 : 42, wx = .8, wz = .35;
     for (int j = 0; j < n; j++) {
         double phase = (a - from) / life + (double)j / n;
         int turn = (int)floor(phase);
@@ -135,11 +136,11 @@ static void crash(uint32_t s, double a, double until, int water) {
         if (y > 0) put(P_SHARD, cos(w) * v * a, y, sin(w) * v * a, 3.2, a, s + 70 + (uint32_t)i);
     }
     if (water) { column(s, a, 5, until < 20 ? until : 20, 90, 14, 6, .7); return; }
-    if (a > 5 && a < until) for (int i = 0; i < 3; i++) {   /* the wreck burns */
+    if (a > 5 && a < until - 30) for (int i = 0; i < 3; i++) {   /* the wreck burns */
         double q = floor(a * 1.5) + i * 50, w = i * 2.1 + rnd(s, 5);
         put(P_FIRE, cos(w) * 9, 4 + 4 * rnd(s, (int)q), sin(w) * 9, 6 + 5 * rnd(s, 100 + (int)q), .45 + .45 * rnd(s, 200 + (int)q), s + (uint32_t)q);
     }
-    column(s, a, 4, until, 230, 19, 12, .14);
+    column(s, a, 4, until, 280, 20, 14, .14);
 }
 
 static void bomb(uint32_t s, double a, int water) {
@@ -209,7 +210,8 @@ static void keep(const Fx *f) {
     int old = 0;
     for (int i = 0; i < MAX_EXTRA; i++) {
         if (!extra[i].kind) { extra[i] = *f; return; }
-        if (extra[i].born < extra[old].born) old = i;
+        /* no room: the oldest goes, but a burning wreck only for another one */
+        if ((extra[i].kind == CRASH) < (extra[old].kind == CRASH) || ((extra[i].kind == CRASH) == (extra[old].kind == CRASH) && extra[i].born < extra[old].born)) old = i;
     }
     extra[old] = *f;
 }
@@ -230,7 +232,7 @@ void effects_round(Machine *m, const uint8_t *records, int rate) {
         }
         int same = slot[i].kind == k && (k == NONE || k == CRASH || (abs(at[0] - slot[i].at[0]) < 40 && abs(at[1] - slot[i].at[1]) < 40 && abs(at[2] - slot[i].at[2]) < 40));
         if (!same) {
-            if (slot[i].kind) { slot[i].until = now - slot[i].born; keep(&slot[i]); }
+            if (slot[i].kind) { slot[i].until = slot[i].kind == CRASH ? BURNS : now - slot[i].born; keep(&slot[i]); }
             slot[i] = (Fx){k, k == CRASH || k == BOMB ? effects_water(m, at[0], at[2]) : 0, ++serial, now, 1e9, {0}};
         }
         memcpy(slot[i].at, at, sizeof at);

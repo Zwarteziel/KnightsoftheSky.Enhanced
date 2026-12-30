@@ -90,6 +90,7 @@ void smooth_attach(Machine *m, uint16_t seg) {
 
 uint32_t smooth_base(void) { return obj ? base : 0; }
 uint16_t smooth_records(void) { return obj; }
+double smooth_part(void) { return step && steps ? (double)step / steps : 1; }
 static double moved;                         /* the last round of the flight or of a replay */
 int smooth_still(const Machine *m) { return obj && m->time_us > moved + 300e3; }
 
@@ -237,6 +238,7 @@ void smooth_hook(Machine *m, int k) {
     }
     case H_DRAW:
         if (step) break;                     /* sent here by H_DRAWN */
+        flight_round(ds, (uint16_t)(obj + g16(ds + 0x14C) * OBJ));
         effects_round(m, ds + obj, g16(ds + 0x2E2));
         if (m->log_level >= 2) {             /* tests: the flight must be the same with and without */
             uint32_t h = 2166136261u;

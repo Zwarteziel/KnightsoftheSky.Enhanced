@@ -49,7 +49,9 @@ int sleep_until(Machine *m, double t);               /* 1 = the program sleeps u
 
 /* replay.c: the instant replay */
 #define REPLAY_HOOK (WORLD_HOOK + WORLD_HOOKS)
-#define REPLAY_HOOKS 3
+#define REPLAY_HOOKS 4
+void flight_round(const uint8_t *ds, uint16_t records);
+double smooth_part(void);                            /* how far this picture is on the way to the present round, 0 to 1 */
 typedef struct { double x, y, z, r[9], f; uint16_t mat; } View;   /* the camera without rounding; mat = where the game keeps its own matrix */
 const View *replay_view(void);                       /* NULL = not drawing a replay */
 void replay_look(Machine *m, uint32_t base, uint16_t obj);
