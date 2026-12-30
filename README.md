@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.6.2
+Version 1.6.3
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -60,7 +60,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.6.2.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.6.3.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 
@@ -171,6 +171,9 @@ script with key presses, mouse clicks and screenshots, for tests.
   (c) Nuke.YKT.
 - CRT shaders and image adjustments (`core/third_party/dosbox-staging-shaders`):
   MIT, (c) The DOSBox Staging Team, Hyllian, Tyrells and others.
+- Characters of the DOS text screen (`core/pc/text_fonts.inc`): from the Ultimate Oldschool PC Font Pack
+  by VileR (https://int10h.org/oldschool-pc-fonts/), CC BY-SA 4.0, changed from outlines to bits.
+  See `core/third_party/LICENSE.oldschool-pc-fonts`.
 - SDL3 (linked statically in the Windows build): zlib licence.
 - 8x8 BIOS font: derived from font8x8 by Daniel Hepper (public domain).
 - Icon: original artwork made for this project, GPL-3.0-or-later.
