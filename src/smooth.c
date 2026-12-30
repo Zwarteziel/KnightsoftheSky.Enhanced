@@ -50,6 +50,7 @@ static int step;                             /* 0 = not drawing in between, else
 static double t0;                            /* when this round began */
 static uint8_t truth[0x10000], was[NOBJ * OBJ];
 static int have_was;
+static void draw_fast(Machine *m, int on);
 static int end_now;                          /* see smooth_end_flight */
 static uint16_t g16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
 static void p16(uint8_t *p, int v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
@@ -77,6 +78,7 @@ static int find_loop(Machine *m) {
 }
 
 void smooth_detach(Machine *m) {
+    draw_fast(m, 0);
     base = 0; obj = 0; step = 0; have_was = 0; t0 = 0; end_now = 0;
     replay_look(m, 0, 0);
     damage_look(m, 0, 0);
@@ -94,6 +96,22 @@ uint16_t smooth_records(void) { return obj; }
 double smooth_part(void) { return step && steps ? (double)step / steps : 1; }
 static double moved;                         /* the last round of the flight or of a replay */
 int smooth_still(const Machine *m) { return obj && m->time_us > moved + 300e3; }
+
+/* A picture over the trenches, with aeroplanes and anti-aircraft fire around,
+ * takes a processor of 40 MIPS up to 30 ms, and there is a tick (16.4 ms) for
+ * each. So the pictures get a faster one; the flight model does not notice. It
+ * goes by m->ips, which the core lowers on a PC that cannot keep up. */
+#define DRAW_FAST 3
+static int drawing;
+static void draw_fast(Machine *m, int on) {
+    if (on == drawing) return;
+    drawing = on;
+    if (!m->in_slice) return;
+    m->slice_t0 += (double)(m->cpu.icount - m->slice_ic0) / m->ips_run;   /* the time so far, at the old speed */
+    m->slice_ic0 = m->cpu.icount;
+    m->ips_run = m->ips * (on ? DRAW_FAST : 1);
+}
+void smooth_slice(Machine *m) { if (drawing && !world_quick()) m->ips_run = m->ips * DRAW_FAST; }
 
 /* from GameInfo.tick: find the main loop once the program has unpacked itself */
 void smooth_look(Machine *m) {
@@ -210,7 +228,12 @@ void smooth_hook(Machine *m, int k) {
     if (dl + 0x10000 > 0xA0000) return;
     double now = m->time_us;
     if (k == H_ROUND || k == H_REPLAY) moved = m->time_us;
-    if (k >= H_REPLAY) { replay_round(m, k == H_REPLAYED, ds); return; }
+    if (k >= H_REPLAY) {
+        uint16_t ip = c->ip;
+        replay_round(m, k == H_REPLAYED, ds);
+        draw_fast(m, k == H_REPLAY || c->ip != ip);   /* or sent back to draw again */
+        return;
+    }
     switch (k) {
     case H_ROUND: {
         if (end_now) end_flight(m, ds);
@@ -239,6 +262,7 @@ void smooth_hook(Machine *m, int k) {
         break;
     }
     case H_DRAW:
+        draw_fast(m, 1);
         if (step) break;                     /* sent here by H_DRAWN */
         flight_round(ds, (uint16_t)(obj + g16(ds + 0x14C) * OBJ));
         effects_round(m, ds + obj, g16(ds + 0x2E2));
@@ -254,6 +278,7 @@ void smooth_hook(Machine *m, int k) {
         prepare(m, ds);
         break;
     case H_DRAWN:
+        draw_fast(m, 0);
         if (!step) break;
         /* The next picture one timer tick after this one: sleep until then.
          * After the last picture the game (or H_ROUND) waits itself. */
@@ -262,6 +287,7 @@ void smooth_hook(Machine *m, int k) {
             memcpy(ds, truth, sizeof truth);
             if (++step < steps) prepare(m, ds);
             c->ip = (uint16_t)(c->ip - 5);   /* draw again */
+            draw_fast(m, 1);
             c->watch_hits++;                 /* a picture too: the fps in the title bar */
             if (step == steps) memcpy(was, truth + obj, sizeof was);
         } else step = 0;

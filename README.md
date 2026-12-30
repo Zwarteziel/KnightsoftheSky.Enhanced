@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.6.1
+Version 1.6.2
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -60,7 +60,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.6.1.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.6.2.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 

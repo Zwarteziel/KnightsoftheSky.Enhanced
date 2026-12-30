@@ -247,7 +247,7 @@ static int tick(Machine *m) {
     mt32_look(m);
     manual_look(m);
     mouse_look(m);
-    if (in_flight) smooth_look(m); else title_look(m);
+    if (in_flight) { smooth_look(m); smooth_slice(m); } else title_look(m);
     gyro_look(m, in_flight ? smooth_base() : 0);
     world_look(m, in_flight ? smooth_base() : 0);
     hires_look(m, in_flight ? smooth_base() : 0);
@@ -294,7 +294,7 @@ const GameInfo GAME = {
     .default_fps = 0,
     .fps_by_clock = 1,
     .fps_help = "; Not used by this game: see smooth=\n",
-    .mips_help = "; Speed of the emulated processor in million instructions per second (default 40).\n; Below about 20 it cannot draw the pictures of smooth=1 in time and the motion\n; becomes uneven. For a slower game use flight_speed\n",
+    .mips_help = "; Speed of the emulated processor in million instructions per second (default 40).\n; The pictures get three times as much. Below about 20 it cannot draw those of\n; smooth=1 in time and the motion becomes uneven. For a slower game use flight_speed\n",
     .menu_joystick = 1,
     .icon = icon_px,
     .icon_size = icon_px_size,

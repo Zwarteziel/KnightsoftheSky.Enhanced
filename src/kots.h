@@ -40,6 +40,7 @@ extern int rudder_key;      /* scancode of the rudder key held, 0 = none */
 void smooth_attach(Machine *m, uint16_t load_seg);   /* FLIGHT.EXE was loaded */
 void smooth_detach(Machine *m);
 void smooth_look(Machine *m);
+void smooth_slice(Machine *m);                       /* before each piece of work of the processor */
 void smooth_hook(Machine *m, int k);
 uint32_t smooth_base(void);                          /* the flight program's code once found, else 0 */
 int smooth_still(const Machine *m);                  /* in the flight program, but not flying: a menu, the map */
@@ -53,6 +54,7 @@ int sleep_until(Machine *m, double t);               /* 1 = the program sleeps u
 void flight_round(const uint8_t *ds, uint16_t records);
 double smooth_part(void);                            /* how far this picture is on the way to the present round, 0 to 1 */
 typedef struct { double x, y, z, r[9], f; uint16_t mat; } View;   /* the camera without rounding; mat = where the game keeps its own matrix */
+int replay_matrix(void);                             /* where the game keeps the matrix it draws with, 0 = not found */
 const View *replay_view(void);                       /* NULL = not drawing a replay */
 void replay_look(Machine *m, uint32_t base, uint16_t obj);
 void replay_round(Machine *m, int shown, uint8_t *ds);
@@ -123,6 +125,7 @@ extern int trees; extern const uint8_t tree_rgb[TREE_COLOURS][3];
 int tree_model(uint8_t *seg, int object, int x, int y, int z, uint32_t which);
 void world_look(Machine *m, uint32_t base);
 void world_hook(Machine *m, int k);
+int world_quick(void);                               /* the processor is at its fastest: a hill, a tree */
 
 /* light.c: the time of day */
 void light_flight(void);

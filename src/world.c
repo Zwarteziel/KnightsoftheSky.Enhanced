@@ -25,6 +25,7 @@
 #include <math.h>
 #include <string.h>
 #include "kots.h"
+
 #include "light.h"
 #include "shape.h"
 #include "effects.h"
@@ -145,6 +146,8 @@ static void quick(Machine *m, int on) {
     if (on) { kept_ips = m->ips_run; m->ips_run *= 50; } else { m->ips_run = kept_ips; kept_ips = 0; }
 }
 
+int world_quick(void) { return kept_ips > 0; }
+
 int effects_water(Machine *m, int32_t x, int32_t z) {
     int s = (z >> 13) * 64 + (x >> 13);
     return tiles && s >= 0 && s < 4096 && m->mem[tiles + (uint32_t)s] >= 18 && m->mem[tiles + (uint32_t)s] <= 22;
@@ -203,15 +206,27 @@ void world_look(Machine *m, uint32_t base) {
     }
 }
 
-/* can a ball around this point (from the camera) be in the picture? The
- * camera is that of hires.c: X = v.r0 / 2, Y = -v.r1 * 3/8, Z = -v.r2 * f,
- * in the picture (320 wide) when X is within 160/256 Z either way; Y with some
- * room, as its centre is not the same in every view */
+/* can a ball around this point (from the camera) be in the picture? The game
+ * draws with a matrix of its own, of the flight or of the replay, that has the
+ * lens in it: X, Y, Z = v.m, with X / 2, -Y * 3/8 and -Z * f (hires.c). In the
+ * picture (320 wide) when X is within 160/256 Z either way; Y with some room,
+ * as its centre is not the same in every view */
 static int in_view(const uint8_t *ds, double x, double y, double z, double ball) {
-    double r[9], f = rd(ds + v_zoom) / 32768.0;
-    for (int i = 0; i < 9; i++) r[i] = (int16_t)rd(ds + (uint16_t)(v_mat + i * 2)) / 32768.0;
-    double X = fabs(x * r[0] + y * r[3] + z * r[6]) / 2, Y = fabs(x * r[1] + y * r[4] + z * r[7]) * 3 / 8, Z = -(x * r[2] + y * r[5] + z * r[8]) * f;
-    return Z + ball * f > 0 && X < 0.64 * Z + ball * sqrt(0.25 + 0.41 * f * f) && Y < 0.6 * Z + ball * sqrt(0.14 + 0.36 * f * f);
+    double r[9];
+    int mat = replay_matrix();
+    if (!mat) return 1;
+    for (int i = 0; i < 9; i++) r[i] = (int16_t)rd(ds + (uint16_t)(mat + i * 2)) / 32768.0;
+    double X = fabs(x * r[0] + y * r[3] + z * r[6]), Y = fabs(x * r[1] + y * r[4] + z * r[7]), Z = x * r[2] + y * r[5] + z * r[8];
+    double ff = r[2] * r[2] + r[5] * r[5] + r[8] * r[8];
+    return Z + ball * sqrt(ff) > 0 && X < 0.64 * Z + ball * sqrt(0.25 + 0.41 * ff) && Y < 0.6 * Z + ball * sqrt(0.14 + 0.36 * ff);
+}
+
+/* The game works out all corners of every object of a square before it finds
+ * out that it is not in the picture. How far an object of GROUND3D reaches
+ * from its place is the first word of its nearest model; 0 = not known */
+static int reach(const uint8_t *seg, int object) {
+    int at = rd(seg + 2 + object * 2), model = at < 0xFF00 ? rd(seg + at + 2) : 0, r = model > 0 && model < 0xFFF0 ? rd(seg + model) : 0;
+    return r < 3000 ? r : 0;
 }
 
 /* the squares around the game's 21, the furthest first */
@@ -254,6 +269,9 @@ void world_hook(Machine *m, int k) {
                 if (at > 0) { c->s[ES] = ground; CPU_W(c, BX) = (uint16_t)at; CPU_W(c, AX) = 0x7FFF; quick(m, 1); return; }
                 if (at == 0 || calling) { c->ip = (uint16_t)(c->ip + 0x35); return; }   /* nothing to see */
             }
+            int r = data < 0x90000 && object < 64 && rd(seg) == 64 ? reach(seg, object) : 0;
+            /* our own trees and hills are higher than the game's */
+            if (r && !in_view(m->mem + data, (int16_t)rd(arg + 2), (int16_t)rd(arg + 4), (int16_t)rd(arg + 6), r + 20 + (object < 2 || object == HILL_A || object == HILL_A + 1 ? 200 : 0))) { c->ip = (uint16_t)(c->ip + 0x35); return; }
             if (trees && object < 2 && rd(seg) == 64) {
                 const uint8_t *fp = m->mem + ((uint32_t)c->s[DS] << 4) + v_box;
                 int at = tree_model(seg, object, (int16_t)rd(arg + 2), (int16_t)rd(arg + 4), (int16_t)rd(arg + 6), rd(fp));

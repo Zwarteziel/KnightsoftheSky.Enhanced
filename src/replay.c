@@ -55,6 +55,7 @@ static int has(const uint8_t *p, const char *s, int n) {   /* '?' = anything */
     return 1;
 }
 
+int replay_matrix(void) { return view.mat; }
 const View *replay_view(void) { return viewing ? &view : NULL; }
 
 static void outside_look(Machine *m, uint32_t base);
