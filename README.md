@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.3.2
+Version 1.4.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -28,7 +28,8 @@ _Graphics_
 - **Time of day**: It was always a sunny afternoon. A flight can now also take place at daybreak or at dusk, with the sun in the east or the west. Ctrl+T switches between day, dawn, dusk and a random choice for every flight (`time_of_day` in the ini file). It only changes what you see. The default is day.
 - **Haze**: The land fades into the colour of the horizon in the distance. `haze=0` in the ini file switches it off, for the clear view of the original.
 - **See further**: The original draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible. `view_distance=0` gives the original.
-- **Trees at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape. `far_detail=0` gives the original.
+- **Objects at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape. `far_detail=0` gives the original.
+- **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height, in shades that follow the sun. They stand where the trees of the original stand. `trees=0` in the ini file gives the original.
 - **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places, some as low as in the PC's files and some as high as on the Amiga, in shades of the grass around them. They are scenery: you cannot hit them. `hills=0` in the ini file removes them.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
@@ -57,7 +58,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.3.2.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.4.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 

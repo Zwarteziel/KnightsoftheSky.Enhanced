@@ -145,7 +145,7 @@ static void quick(Machine *m, int on) {
 void world_look(Machine *m, uint32_t base) {
     uint32_t *hook = m->cpu.hook_lin + WORLD_HOOK;
     if (base == found) return;
-    found = base; active = 0; kept_ips = 0;
+    found = base; active = 0; kept_ips = 0; tree_forget();
     memset(hook, 0, WORLD_HOOKS * sizeof *hook);
     if (!base) return;
     static const uint8_t lod[] = {0x3B, 0xD0, 0x77, 0xF0, 0x8B, 0xF3}, loop[] = {0x83, 0x7E, 0xF2, 0x15, 0x7D}, near_[] = {0x83, 0x7E, 0x06, 0x0C, 0x7D, 0x03, 0xE9};
@@ -213,12 +213,19 @@ static void squares(const uint8_t *ds) {
 
 void world_hook(Machine *m, int k) {
     CPU *c = &m->cpu;
+    if (k == DRAWN) tree_drawn();
     if (k == LISTED || k == DRAWN) { quick(m, 0); return; }
     if (k == LOD) {
-        if (hills && m->cpu.hook_lin[WORLD_HOOK + DRAWN]) {
-            int object = rd(m->mem + ((uint32_t)c->s[SS] << 4) + (uint16_t)(CPU_W(c, BP) + 6));
+        if (m->cpu.hook_lin[WORLD_HOOK + DRAWN] && (uint32_t)c->s[ES] << 4 < 0x90000) {
+            const uint8_t *arg = m->mem + ((uint32_t)c->s[SS] << 4) + (uint16_t)(CPU_W(c, BP) + 6);   /* object, x, y, z */
+            int object = rd(arg);
             uint8_t *seg = m->mem + ((uint32_t)c->s[ES] << 4);
-            if ((object == HILL_A || object == HILL_A + 1) && rd(seg) == 64) {
+            if (trees && object < 2 && rd(seg) == 64) {
+                const uint8_t *fp = m->mem + ((uint32_t)c->s[DS] << 4) + v_box;
+                int at = tree_model(seg, object, (int16_t)rd(arg + 2), (int16_t)rd(arg + 4), (int16_t)rd(arg + 6), rd(fp));
+                if (at) { CPU_W(c, BX) = (uint16_t)at; CPU_W(c, AX) = 0x7FFF; quick(m, 1); return; }
+            }
+            if (hills && (object == HILL_A || object == HILL_A + 1) && rd(seg) == 64) {
                 const uint8_t *fp = m->mem + ((uint32_t)c->s[DS] << 4) + v_box;
                 int height = rd(m->mem + (((uint32_t)rd(fp + 2) << 4) + (uint16_t)(rd(fp) + 8)));
                 if (height >= 100 && height <= 200) shape_hill(seg, object, height);

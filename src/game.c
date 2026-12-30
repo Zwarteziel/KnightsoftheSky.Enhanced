@@ -117,7 +117,10 @@ static void ini_write(FILE *f, const Config *c) {
         "view_distance=%d\n"
         "; Low hills in open country: 1 = yes (default), 0 = no. The models are in the\n"
         "; game's own files, but only the Amiga version used them. You cannot hit them\n"
-        "hills=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills);
+        "hills=%d\n"
+        "; Trees: 1 = firs and broad-leaved trees with a trunk and a crown (default),\n"
+        "; 0 = the original, two crossed triangles\n"
+        "trees=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees);
     fprintf(f,
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
@@ -133,6 +136,7 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "drift_fix")) { drift_fix = atoi(v) != 0; return 1; }
     if (!strcmp(k, "far_detail")) { far_detail = atoi(v) != 0; return 1; }
     if (!strcmp(k, "view_distance")) { view_distance = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "trees")) { trees = atoi(v) != 0; return 1; }
     if (!strcmp(k, "hills")) { hills = atoi(v) != 0; return 1; }
     if (!strcmp(k, "gyro_strength")) { gyro_strength = atoi(v); if (gyro_strength < 0) gyro_strength = 0; if (gyro_strength > 300) gyro_strength = 300; return 1; }
     if (!strcmp(k, "gyro")) { gyro_on = atoi(v) != 0; return 1; }
@@ -212,6 +216,10 @@ static void recolour(Machine *m) {
         uint32_t c = 0xFF000000u;
         for (int b = 0; b < 3; b++) c |= (uint32_t)((grass[b] << 2 | grass[b] >> 4) * f + .5) << (b * 8);
         m->palette_rgba[HILL_COLOUR + k] = c;
+    }
+    for (int k = 0; k < TREE_COLOURS; k++) {
+        const uint8_t *d = m->dac[TREE_COLOUR + k], *c = tree_rgb[k];
+        if (!(d[0] | d[1] | d[2])) m->palette_rgba[TREE_COLOUR + k] = 0xFF000000u | (uint32_t)c[2] << 16 | (uint32_t)c[1] << 8 | c[0];
     }
 }
 

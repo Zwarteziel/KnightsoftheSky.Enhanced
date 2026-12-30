@@ -51,7 +51,7 @@ static uint32_t pack(const float *o) {
     for (int i = 0; i < 3; i++) { int v = (int)(o[i] * 255 + .5f); q |= (uint32_t)(v < 0 ? 0 : v > 255 ? 255 : v) << (i * 8); }
     return q;
 }
-static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c == 14 || c == 146 || c == 147 || c == 153 || (c >= HILL_COLOUR && c < HILL_COLOUR + HILL_SHADES) || (c >= 224 && c < SKY0); }
+static int landscape(int c) { return c == 1 || c == 2 || c == 6 || c == 10 || c == 14 || c == 146 || c == 147 || c == 153 || (c >= HILL_COLOUR && c < HILL_COLOUR + HILL_SHADES) || (c >= TREE_COLOUR && c < TREE_COLOUR + TREE_COLOURS) || (c >= 224 && c < SKY0); }
 
 static uint32_t shade(const Hour *h, int col, float haze, float glow) {
     float o[3];
