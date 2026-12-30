@@ -194,7 +194,8 @@ static void program_loaded(Machine *m, const char *name, uint16_t seg) {
     title_detach(m);
     manual_program(m, name);
     mouse_program(m, name);
-    if (in_flight) light_flight();
+    orders_program(m, name, seg);
+    if (in_flight) light_flight(m);
     if (in_flight) smooth_attach(m, seg); else smooth_detach(m);
     if (!strcmp(name, "TITLE.EXE")) title_attach(m, seg);
 }
@@ -242,7 +243,7 @@ static void recolour(Machine *m) {
 
 extern const GameView kots_view;
 
-static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k == DAMAGE_HOOK) damage_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k >= REPLAY_HOOK && k < REPLAY_HOOK + REPLAY_HOOKS) replay_hook(m, k - REPLAY_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
+static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k == DAMAGE_HOOK) damage_hook(m); else if (k == ORDERS_HOOK) orders_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k >= REPLAY_HOOK && k < REPLAY_HOOK + REPLAY_HOOKS) replay_hook(m, k - REPLAY_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
     else if (k >= EXACT_HOOK && k < EXACT_HOOK + EXACT_HOOKS) exact_hook(m, k - EXACT_HOOK, flight_alone(m, smooth_base()));
     else if (!in_flight) title_hook(m); else if (k < SMOOTH_HOOKS) smooth_hook(m, k); else hires_hook(m, k); }
 
@@ -251,6 +252,7 @@ static int tick(Machine *m) {
     mt32_look(m);
     manual_look(m);
     mouse_look(m);
+    orders_look(m);
     if (in_flight) { smooth_look(m); smooth_slice(m); } else title_look(m);
     gyro_look(m, in_flight ? smooth_base() : 0);
     world_look(m, in_flight ? smooth_base() : 0);
@@ -305,6 +307,7 @@ const GameInfo GAME = {
     .defaults = defaults,
     .key = key,
     .ini_write = ini_write,
+    .ini_older = light_older,
     .ini_read = ini_read,
     .build_args = build_args,
     .dos_setup = dos_setup,

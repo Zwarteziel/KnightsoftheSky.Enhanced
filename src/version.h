@@ -2,6 +2,6 @@
  * the Windows file properties. */
 #ifndef KOTS_VERSION_H
 #define KOTS_VERSION_H
-#define APP_VERSION "1.7.0"
-#define APP_VERSION_NUM 1,7,0,0
+#define APP_VERSION "1.8.0"
+#define APP_VERSION_NUM 1,8,0,0
 #endif

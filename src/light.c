@@ -28,8 +28,8 @@ typedef struct {
     float sky[7][3], hor[3], glow[3], land[3], thing[3], cloud[3];   /* red, green, blue */
     float sat, haze, cockpit, sun, strength;      /* haze: units to 63%; sun: which way, from east to south */
 } Hour;
-enum { DAY, DAWN, DUSK, RANDOM };
-static const char *const ini_name[] = {"day", "dawn", "dusk", "random"}, *const title[] = {"day", "dawn", "dusk", "random"};
+enum { DAY, DAWN, DUSK, RANDOM, MISSION, WAYS };
+static const char *const ini_name[] = {"day", "dawn", "dusk", "random", "mission"}, *const title[] = {"day", "dawn", "dusk"};
 static const Hour hours[] = {
     {.land = {1, 1, 1}, .thing = {1, 1, 1}, .cloud = {1, 1, 1}, .sat = 1, .haze = 16000, .cockpit = 1},   /* the colours of the sky are the game's */
     {{{.96f, .74f, .56f}, {.93f, .70f, .60f}, {.85f, .67f, .65f}, {.74f, .64f, .69f}, {.62f, .61f, .72f}, {.51f, .57f, .73f}, {.42f, .53f, .73f}},
@@ -37,7 +37,7 @@ static const Hour hours[] = {
     {{{.90f, .45f, .24f}, {.82f, .40f, .28f}, {.68f, .35f, .34f}, {.52f, .31f, .38f}, {.38f, .28f, .41f}, {.27f, .25f, .42f}, {.17f, .20f, .38f}},
      {.62f, .36f, .32f}, {1.f, .58f, .20f}, {.55f, .49f, .58f}, {.68f, .58f, .62f}, {.78f, .50f, .50f}, .72f, 14000, .74f, 3.0f, .85f},
 };
-static int wanted = DAY, now = DAY, hazy = 1;
+static int wanted = MISSION, orders, now = DAY, hazy = 1;
 static uint32_t day[256], *table[256], of_table[256]; static uint8_t built[256]; static int of_hour;
 
 /* by day, when nothing else shows it: an afternoon sun in the south-west */
@@ -139,22 +139,27 @@ void light_palette(Machine *m, int in_flight) {
     is = on;
 }
 
-static void choose(void) {
+uint32_t light_dice(void) {
     static uint64_t seed;
-    if (wanted != RANDOM) { now = wanted; return; }
     if (!seed) seed = (uint64_t)time(NULL) * 1000003 + (uint64_t)clock();
     uint64_t z = seed += 0x9E3779B97F4A7C15u;   /* splitmix64 */
     z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9u; z = (z ^ z >> 27) * 0x94D049BB133111EBu;
-    now = (int)((z ^ z >> 31) % 3);
+    return (uint32_t)((z ^ z >> 31) >> 8);
 }
-void light_flight(void) { choose(); }        /* a flight begins */
+static void choose(void) { now = wanted == RANDOM ? (int)(light_dice() % 3) : wanted == MISSION ? orders : wanted; }
+void light_flight(const Machine *m) { orders = orders_light(m); choose(); }   /* a flight begins */
+int light_by_orders(void) { return wanted == MISSION; }
+/* before 1.8.0 "day" was the default, not somebody's choice */
+void light_older(int from) { if (from < 1008000 && wanted == DAY) { wanted = MISSION; choose(); } }
 
 void light_next(int in_flight) {              /* Ctrl+T */
-    char t[64];
-    wanted = (wanted + 1) % 4;
+    char t[80];
+    wanted = (wanted + 1) % WAYS;
     choose();
     host_ini_set("game", "time_of_day", ini_name[wanted]);
     if (wanted == RANDOM && in_flight) snprintf(t, sizeof t, "Time of day: random for every flight (now %s)", title[now]);
+    else if (wanted == MISSION && in_flight) snprintf(t, sizeof t, "Time of day: as in the mission orders (now %s)", title[now]);
+    else if (wanted == MISSION) strcpy(t, "Time of day: as in the mission orders");
     else if (wanted == RANDOM) strcpy(t, "Time of day: random for every flight");
     else snprintf(t, sizeof t, "Time of day: %s", title[now]);
     host_status(t);
@@ -162,9 +167,12 @@ void light_next(int in_flight) {              /* Ctrl+T */
 
 void light_ini_write(FILE *f) {
     fprintf(f,
-        "; Time of day: day = the sunny afternoon of the original (default), dawn, dusk,\n"
-        "; or random = one of these three for every flight. Ctrl+T switches it. At its\n"
-        "; best with the high-resolution 3D view; it only changes what you see\n"
+        "; Time of day. mission (default) = the orders of a mission in the World War I\n"
+        "; campaign give a time, most often by day, sometimes at daybreak or at dusk, and\n"
+        "; the light of the flight goes with it; other flights are by day. Or for every\n"
+        "; flight: day = the sunny afternoon of the original, dawn, dusk, or random = one\n"
+        "; of these three. Ctrl+T switches it. At its best with the high-resolution 3D\n"
+        "; view; it only changes what you see\n"
         "time_of_day=%s\n"
         "; Haze in the distance: 1 = on (default), 0 = off. Only with the high-resolution\n"
         "; 3D view\n"
@@ -174,7 +182,7 @@ int light_ini_read(const char *k, const char *v) {
     if (!strcmp(k, "haze")) { hazy = atoi(v) != 0; return 1; }
     if (strcmp(k, "time_of_day")) return 0;
     wanted = DAY;
-    for (int i = 0; i < 4; i++) if (!strcmp(v, ini_name[i])) wanted = i;
+    for (int i = 0; i < WAYS; i++) if (!strcmp(v, ini_name[i])) wanted = i;
     choose();
     return 1;
 }

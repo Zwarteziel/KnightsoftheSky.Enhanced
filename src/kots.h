@@ -109,8 +109,15 @@ void damage_look(Machine *m, uint32_t base, uint16_t records);
 void damage_hook(Machine *m);
 void damage_round(Machine *m, uint8_t *ds);
 
+/* orders.c: the time of a mission */
+#define ORDERS_HOOK (DAMAGE_HOOK + 1)
+void orders_program(Machine *m, const char *name, uint16_t seg);
+void orders_look(Machine *m);
+void orders_hook(Machine *m);
+int orders_light(const Machine *m);                  /* for the flight that begins: 0 = by day, 1 = daybreak, 2 = dusk */
+
 /* world.c: the landscape further away */
-#define WORLD_HOOK (DAMAGE_HOOK + 1)
+#define WORLD_HOOK (ORDERS_HOOK + 1)
 #define WORLD_HOOKS 11
 extern int far_detail, view_distance, hills;
 #define HILL_COLOUR 215         /* colours 215-220: not used by the game in flight */
@@ -132,7 +139,10 @@ const uint8_t *world_map(Machine *m);                /* the tiles of the map, an
 int world_quick(void);                               /* the processor is at its fastest: a hill, a tree */
 
 /* light.c: the time of day */
-void light_flight(void);
+void light_flight(const Machine *m);
+int light_by_orders(void);                           /* time_of_day=mission */
+uint32_t light_dice(void);
+void light_older(int from);
 void light_next(int in_flight);
 void light_palette(Machine *m, int in_flight);
 void light_ini_write(FILE *f);
