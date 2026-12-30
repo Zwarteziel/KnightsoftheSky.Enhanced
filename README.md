@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 1.5.1
+Version 1.6.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -23,7 +23,7 @@ handles the window, scaling, sound and controllers.
 
 _Graphics_
 - **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
-- **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original. The outside views and the instant replay after a victory are just as smooth. The title bar shows the game's own rounds, not the pictures: 12 fps at `flight_speed=60` is normal, with five pictures per round.
+- **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original. The outside views, the bomb view included, and the instant replay after a victory are just as smooth. The title bar shows the game's own rounds, not the pictures: 12 fps at `flight_speed=60` is normal, with five pictures per round.
 - **Landscape colours**: Instead of the hard EGA colors the sky, sea and fields use softer equivalents.
 - **Time of day**: It was always a sunny afternoon. A flight can now also take place at daybreak or at dusk, with the sun in the east or the west. Ctrl+T switches between day, dawn, dusk and a random choice for every flight (`time_of_day` in the ini file). It only changes what you see. The default is day.
 - **Haze**: The land fades into the colour of the horizon in the distance. `haze=0` in the ini file switches it off, for the clear view of the original.
@@ -44,6 +44,7 @@ _Gameplay_
 - **Pacing**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
 - **Flight model fix**: The original flight model rounded steering calculations down, making planes turn faster to one side or the other.
 - **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. (Off by default)
+- **Damage reports**: When a control breaks, the message now says what you can no longer do, and whether bullets or flak did it. It stays for three seconds, and harmless hits no longer wipe it out. For an aeroplane that you hit, it names the part you damaged. The damage itself is the same as in the original. `damage_reports=0` in the ini file gives the original messages.
 - **End flights**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
 _Controls_
@@ -59,7 +60,7 @@ Almost all of these options can be turned on or off in the ini file or with hotk
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-1.5.1.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-1.6.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 

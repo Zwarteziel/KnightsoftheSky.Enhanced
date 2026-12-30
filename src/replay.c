@@ -271,11 +271,11 @@ static void place(uint8_t *ds, const uint8_t *fr, uint16_t bp) {
  * angles; the one that looks at an opponent divides the distances by 256
  * first. F4 follows from where the aeroplane was three pictures ago: with
  * smooth motion that is a place that moves once in a round, and very near.
- * Here all of them (but F3, which follows a bomb) are worked out again without
+ * F3 follows a bomb when there is one. Here all of them are worked out again without
  * rounding, and F4 is a steady number of rounds behind. */
 #define BEHIND 4.0
 #define KEPT 16
-static uint16_t f_mode, f_zoom, f_mat, f_who, f_target, f_from[3];
+static uint16_t f_mode, f_zoom, f_mat, f_who, f_target, f_from[3], f_bomb;   /* f_bomb: rounds to go on looking at it; + 2: which record */
 static struct { double p[3]; Quat q; } past[KEPT]; static int pasts;
 
 void flight_round(const uint8_t *ds, uint16_t records) {   /* once in a round: where the player is */
@@ -306,8 +306,9 @@ static int then(double t, double *p, double *r) {     /* t rounds after the last
 static void outside(uint8_t *ds) {
     int mode = (int16_t)g16(ds + f_mode), who = g16(ds + f_who), other = g16(ds + f_target);
     double p[3], q[3], d[3], r[9], yaw, pitch = 0, g[9], back = 50;
+    int bomb = mode == 12 && g16(ds + f_bomb) && g16(ds + f_bomb + 2) < NOBJ;
     viewing = 0;
-    if (mode < 4 || mode > 13 || mode == 12 || who >= NOBJ) return;
+    if (mode < 4 || mode > 13 || who >= NOBJ) return;
     for (int i = 0; i < NOBJ; i++) for (int k = 0; k < 3; k++) {
         int32_t v = g32(ds + (uint16_t)(obj + i * OBJ + 8 + k * 4));
         whole[i][k] = v / 8; frac[i][k] = v % 8 / 8.;
@@ -336,6 +337,7 @@ static void outside(uint8_t *ds) {
                 if (d[0] == 0 && d[2] == 0) return;
                 yaw = atan2(d[0], d[2]); pitch = atan2(-d[1], sqrt(d[0] * d[0] + d[2] * d[2]));
             }
+            if (mode == 12) { pitch = (int16_t)0xE002 * TURN; p[0] += 30 * sin(yaw); p[1] += 10; p[2] += 30 * cos(yaw); }
             p[1] += 12;
         }
         double s1 = sin(yaw), c1 = cos(yaw), s3 = sin(pitch), c3 = cos(pitch);
@@ -343,9 +345,19 @@ static void outside(uint8_t *ds) {
         memcpy(r, v, sizeof r);
         /* the same way as the game's camera? If not, something is not as expected: leave it alone */
         double same = g[2] * r[2] + g[5] * r[5] + g[8] * r[8];
-        if (same < (mode == 11 ? .5 : .995)) return;
+        if (!bomb && same < (mode == 11 ? .5 : .995)) return;
     }
     for (int k = 0; k < 3; k++) p[k] += back * r[k * 3 + 2];
+    if (bomb) {                              /* from the same place, but towards the bomb */
+        int b = g16(ds + f_bomb + 2);
+        for (int k = 0; k < 3; k++) d[k] = p[k] - whole[b][k] - frac[b][k];
+        if (d[0] == 0 && d[2] == 0) return;
+        yaw = atan2(d[0], d[2]); pitch = atan2(-d[1], sqrt(d[0] * d[0] + d[2] * d[2]));
+        double s1 = sin(yaw), c1 = cos(yaw), s3 = sin(pitch), c3 = cos(pitch);
+        double v[9] = {c1, s1 * s3, s1 * c3, 0, c3, -s3, -s1, c1 * s3, c1 * c3};
+        memcpy(r, v, sizeof r);
+        if (g[2] * r[2] + g[5] * r[5] + g[8] * r[8] < .9) return;
+    }
     if (p[1] < 4) p[1] = 4;
     int zoom = g16(ds + f_zoom);
     if (mode == 10) { double far_ = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); view.f = 128 / (far_ < 128 ? 128 : far_ > 4096 ? 4096 : far_); }
@@ -360,18 +372,20 @@ static void outside(uint8_t *ds) {
 /* the end of the routine that works out the camera: push [zoom] / mov ax,matrix / push ax / call */
 static void outside_look(Machine *m, uint32_t base) {
     const uint8_t *c = m->mem + base;
-    uint32_t end = 0, who = 0, target = 0, from = 0;
+    uint32_t end = 0, who = 0, target = 0, from = 0, bomb = 0;
     pasts = 0;
     for (uint32_t i = 0x4A00; i < 0x5A00; i++) {
         if (has(c + i, "\xFF\x36??\xB8??\x50\x9A????\x83\xC4\x04\xA1??\xA3??\x9A????\xFF\x36", 29)) end = i;
         if (has(c + i, "\xB8\x7E\0\xF7\x2E??\x05??\x89\x46\xE6", 13)) who = i;
+        if (has(c + i, "\x83\x3E??\x0C\x75?\x83\x3E??\0\x74?\xFF\x36??\xFF\x36", 20)) bomb = i;
         if (!target && has(c + i, "\xFF\x36??\xFF\x36??\x0E\xE8", 10)) target = i;
         if (has(c + i, "\xA1??\x8B\x16??\xA3??\x89\x16??\xA1??\x8B\x16??\xA3??\x89\x16??\xA1??\x8B\x16", 33)) from = i;
     }
-    if (!end || !who || !target || !from) return;
+    if (!end || !who || !target || !from || !bomb) return;
     f_zoom = g16(c + end + 2); f_mat = g16(c + end + 5); f_mode = g16(c + end + 29);
     f_who = g16(c + who + 5); f_target = g16(c + target + 2);
-    if (g16(c + target + 6) != f_who || g16(c + from + 8) != v_x || g16(c + from + 22) != v_y) return;
+    f_bomb = g16(c + bomb + 9);
+    if (g16(c + bomb + 16) != f_bomb + 2 || g16(c + target + 6) != f_who || g16(c + from + 8) != v_x || g16(c + from + 22) != v_y) return;
     for (int k = 0; k < 3; k++) f_from[k] = g16(c + from + 1 + k * 14);
     m->cpu.hook_lin[REPLAY_HOOK + OUTSIDE] = base + end;
 }

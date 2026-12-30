@@ -79,6 +79,7 @@ static int find_loop(Machine *m) {
 void smooth_detach(Machine *m) {
     base = 0; obj = 0; step = 0; have_was = 0; t0 = 0; end_now = 0;
     replay_look(m, 0, 0);
+    damage_look(m, 0, 0);
     for (int i = 0; i < HOOKS; i++) m->cpu.hook_lin[i] = 0;
     m->cpu.watch_lin = 0;
 }
@@ -102,6 +103,7 @@ void smooth_look(Machine *m) {
     m->cpu.hook_lin[H_DRAWN] = base + 0x141;
     if (m->cpu.hook_n < HOOKS) m->cpu.hook_n = HOOKS;
     replay_look(m, base, obj);
+    damage_look(m, base, obj);
     m->cpu.watch_lin = base + 0x13C;         /* the core's "in the 3D view" */
 }
 
@@ -240,6 +242,7 @@ void smooth_hook(Machine *m, int k) {
         if (step) break;                     /* sent here by H_DRAWN */
         flight_round(ds, (uint16_t)(obj + g16(ds + 0x14C) * OBJ));
         effects_round(m, ds + obj, g16(ds + 0x2E2));
+        damage_round(m, ds);
         if (m->log_level >= 2) {             /* tests: the flight must be the same with and without */
             uint32_t h = 2166136261u;
             for (int i = 0; i < NOBJ * OBJ; i++) h = (h ^ ds[obj + i]) * 16777619u;

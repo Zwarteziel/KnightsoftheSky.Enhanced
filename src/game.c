@@ -123,7 +123,11 @@ static void ini_write(FILE *f, const Config *c) {
         "trees=%d\n"
         "; Explosions, smoke and flak: 1 = fire, smoke that rises and stays, earth and\n"
         "; water thrown up by bombs and bullets (default), 0 = the original stars\n"
-        "effects=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees, effects);
+        "effects=%d\n"
+        "; When something of your aeroplane breaks: tell what no longer works, for three\n"
+        "; seconds, and when you damage an opponent: tell which part. Only the messages\n"
+        "; change. 0 = the original messages\n"
+        "damage_reports=%d\n", smooth_on, speed, colours, gyro_on, gyro_strength, drift_fix, far_detail, view_distance, hills, trees, effects, damage_reports);
     fprintf(f,
         "; Version 1 of the game without its update (kots.zip): 1 = offer to download it\n"
         "; at the start (default), 0 = do not ask\n"
@@ -139,6 +143,7 @@ static int ini_read(Config *c, const char *k, const char *v) {
     if (!strcmp(k, "drift_fix")) { drift_fix = atoi(v) != 0; return 1; }
     if (!strcmp(k, "far_detail")) { far_detail = atoi(v) != 0; return 1; }
     if (!strcmp(k, "view_distance")) { view_distance = atoi(v) != 0; return 1; }
+    if (!strcmp(k, "damage_reports")) { damage_reports = atoi(v) != 0; return 1; }
     if (!strcmp(k, "effects")) { effects = atoi(v) != 0; return 1; }
     if (!strcmp(k, "trees")) { trees = atoi(v) != 0; return 1; }
     if (!strcmp(k, "hills")) { hills = atoi(v) != 0; return 1; }
@@ -233,7 +238,7 @@ static void recolour(Machine *m) {
 
 extern const GameView kots_view;
 
-static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k >= REPLAY_HOOK && k < REPLAY_HOOK + REPLAY_HOOKS) replay_hook(m, k - REPLAY_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
+static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k == DAMAGE_HOOK) damage_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k >= REPLAY_HOOK && k < REPLAY_HOOK + REPLAY_HOOKS) replay_hook(m, k - REPLAY_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
     else if (k >= EXACT_HOOK && k < EXACT_HOOK + EXACT_HOOKS) exact_hook(m, k - EXACT_HOOK, flight_alone(m, smooth_base()));
     else if (!in_flight) title_hook(m); else if (k < SMOOTH_HOOKS) smooth_hook(m, k); else hires_hook(m, k); }
 

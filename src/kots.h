@@ -99,8 +99,15 @@ void mt32_setup(Machine *m);
 void mt32_look(Machine *m);
 void mt32_hook(Machine *m);
 
+/* damage.c: what was hit */
+#define DAMAGE_HOOK (MT32_HOOK + 1)
+extern int damage_reports;
+void damage_look(Machine *m, uint32_t base, uint16_t records);
+void damage_hook(Machine *m);
+void damage_round(Machine *m, uint8_t *ds);
+
 /* world.c: the landscape further away */
-#define WORLD_HOOK (MT32_HOOK + 1)
+#define WORLD_HOOK (DAMAGE_HOOK + 1)
 #define WORLD_HOOKS 10
 extern int far_detail, view_distance, hills;
 #define HILL_COLOUR 215         /* colours 215-220: not used by the game in flight */
