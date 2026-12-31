@@ -31,7 +31,7 @@ _Graphics_
 - **See further**: The original game draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible.
 - **Objects at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape.
 - **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height and shade that follow the sun.
-- **Explosions and smoke**: A crash was a flickering star. It is now a ball of fire with debris, a burning wreck and a column of smoke. Bombs and bullets throw up earth, flak leaves clouds, and planes trail smoke.
+- **Explosions and smoke**: A crash was a flickering star. It is now a ball of fire with debris, a burning wreck and smoke. Bombs and bullets throw up earth, flak leaves clouds, and planes trail smoke.
 - **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places in shades of the grass around them.
 - **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
