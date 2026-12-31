@@ -38,9 +38,13 @@ _Graphics_
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
 
+<br>
+
 _Sound_
 - **AdLib music and sound effects**: Emulated with Nuked-OPL3. This is the default.
 - **Restored Roland MT-32 sound**: Emulated with Munt (you need the ROM files) or on a real MT-32 device. A bug in the original game that silenced the engine in level flight is repaired.
+
+<br>
 
 _Gameplay_
 - **Pacing**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
@@ -50,10 +54,14 @@ _Gameplay_
 - **Damage reports**: When a control breaks, the message now says what you can no longer do, and whether bullets or flak did it. It stays for three seconds, and harmless hits no longer wipe it out. For an aeroplane that you hit, it names the part you damaged. The damage itself is the same as in the original. `damage_reports=0` in the ini file gives the original messages.
 - **End flights**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
+<br>
+
 _Controls_
 - **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you.
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
 - **Mouse navigation**: Options in menus can now be clicked with a mouse pointer.
+
+<br>
 
 _Fixes for the Steam-version_
 - **Auto update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
