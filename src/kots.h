@@ -35,6 +35,7 @@ int list_pad(Machine *m, int button, int down);
 extern int smooth_on;
 extern int round_ticks;     /* timer ticks per round of the flight model: 3 = the original on a fast PC */
 int smooth_end_flight(Machine *m);   /* the flight ends at the next round, as after a landing; 0 = not possible now */
+extern float rudder_axis;   /* an analog rudder, -1 left to 1 right */
 extern int rudder_key;      /* scancode of the rudder key held, 0 = none */
 #define SMOOTH_HOOKS 5       /* hooks 0-4 are smooth.c's */
 void smooth_attach(Machine *m, uint16_t load_seg);   /* FLIGHT.EXE was loaded */
@@ -100,6 +101,8 @@ int mt32_ini_read(const char *k, const char *v);
 int mt32_start(const Config *c);
 void mt32_setup(Machine *m);
 void mt32_look(Machine *m);
+void mt32_volume_changed(Machine *m);
+const char *mt32_note(const char *key, const char *value);   /* for the settings menu: are the ROM files there */
 void mt32_hook(Machine *m);
 
 /* damage.c: what was hit */
@@ -160,4 +163,8 @@ int light_ini_read(const char *k, const char *v);
 /* hires.c: the 3D view at up to 1280 x 800 */
 void hires_look(Machine *m, uint32_t base);
 void hires_hook(Machine *m, int k);                  /* hooks REPLAY_HOOK + REPLAY_HOOKS and up */
+/* menu.c: the game's settings in the settings menu */
+extern const MenuItem kots_menu[];
+extern const char kots_menu_custom[], kots_menu_actions[];
+
 #endif

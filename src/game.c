@@ -258,6 +258,19 @@ static void recolour(Machine *m) {
     }
 }
 
+/* a setting changed in the settings menu; the game is held, so what the next
+ * picture needs is done here */
+static void menu_changed(Machine *m, const char *section, const char *k) {
+    (void)section;
+    if (!strcmp(k, "engine_damage") && !engine_damage) engine_reset();
+    if (!strcmp(k, "mt32_volume")) mt32_volume_changed(m);
+    recolour(m);
+    light_palette(m, in_flight);
+}
+
+static const char *menu_note(const char *section, const char *key, const char *value) { (void)section; return mt32_note(key, value); }
+static int rudder(Machine *m, float r) { (void)m; rudder_axis = in_flight ? r : 0; return 1; }
+
 extern const GameView kots_view;
 
 static void hook(Machine *m, int k) { if (k == MT32_HOOK) mt32_hook(m); else if (k == DAMAGE_HOOK) damage_hook(m); else if (k == ORDERS_HOOK) orders_hook(m); else if (k >= WORLD_HOOK && k < WORLD_HOOK + WORLD_HOOKS) world_hook(m, k - WORLD_HOOK); else if (k >= REPLAY_HOOK && k < REPLAY_HOOK + REPLAY_HOOKS) replay_hook(m, k - REPLAY_HOOK); else if (k == LIST_HOOK) list_hook(m); else if (k == MOUSE_HOOK || k == MOUSE_HOOK + 1) mouse_hook(m, k - MOUSE_HOOK); else if (k == GYRO_HOOK) gyro_hook(m, smooth_base(), smooth_records());
@@ -327,6 +340,12 @@ const GameInfo GAME = {
     .ini_older = light_older,
     .ini_read = ini_read,
     .build_args = build_args,
+    .menu = kots_menu,
+    .menu_changed = menu_changed,
+    .menu_custom = kots_menu_custom,
+    .menu_actions = kots_menu_actions,
+    .menu_note = menu_note,
+    .rudder = rudder,
     .dos_setup = dos_setup,
     .program_loaded = program_loaded,
     .addr_hook = hook,

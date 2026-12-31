@@ -2,7 +2,7 @@
 
 # Knights of the Sky Enhanced
 
-Version 2.0.0
+Version 2.1.0
 
 In 1990 MicroProse released [**Knights of the Sky**](https://en.wikipedia.org/wiki/Knights_of_the_Sky),
 a flight simulation of the First World War designed by Jeff Briggs. You fly for
@@ -42,7 +42,7 @@ _Graphics_
 
 - **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height and shade that follow the sun.
 
-- **Explosions and smoke**: A crash was a flickering star. It is now a ball of fire with debris, a burning wreck and smoke. Bombs and bullets throw up earth, flak leaves clouds, and planes trail smoke.
+- **Explosions and smoke**: A crash was a flickering star. It is now a ball of fire with debris, a burning wreck and smoke. Bombs and bullets throw up earth, flak leaves clouds, and planes trail smoke. Balloons and airships go down in flames, and smoke rises from destroyed buildings.
 
 - **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places in shades of the grass around them.
 
@@ -77,8 +77,13 @@ _Gameplay_
 
 <br>
 
+_Settings menu_
+- **Settings while you play**: Ctrl+M opens a menu in the style of a DOS text screen with nearly all settings, each with a short explanation. The game waits while it is open. Choose amber, green, white, ice blue or your own colours.
+
+<br>
+
 _Controls_
-- **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you.
+- **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you. The settings menu has pages to choose what each button does, with up to 32 buttons and an analog rudder.
 
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
 
@@ -94,19 +99,20 @@ _Fixes for the Steam-version_
 <br>
 
 > [!IMPORTANT]
-> Almost all of these options can be turned on or off with enhanced settings menu (Ctrl+M), hotkeys or by editing the .ini file. See the menu or the .ini file for more elaborate information and additional settings.
+> Almost all of these options can be turned on or off with the enhanced settings menu (Ctrl+M), hotkeys or by editing the .ini file. See the menu or the .ini file for more elaborate information and additional settings.
 
 <br>
 
 ## Installation
 
-1. Unzip `KOTS-Enhanced-2.0.0.zip` and copy `KOTS-Enhanced.exe` into the folder
+1. Unzip `KOTS-Enhanced-2.1.0.zip` and copy `KOTS-Enhanced.exe` into the folder
    that holds `KNIGHTS.COM`, `FLIGHT.EXE` and `GAME.CAT`.
 2. Start `KOTS-Enhanced.exe`.
 
 On first start the program writes `kots-enhanced.ini` next to the exe. All
-settings are in that file, each with a short explanation. A change takes effect
-the next time you start the game.
+settings are in that file, each with a short explanation. A change in the file
+takes effect the next time you start the game. You can also change most of them
+while you play, in the settings menu (Ctrl+M).
 
 To update from an earlier version, replace only `KOTS-Enhanced.exe`. Your settings
 and your pilots stay; new settings are added to the ini file by themselves.
@@ -153,6 +159,7 @@ Added by Knights of the Sky Enhanced:
 | Key | Action |
 |---|---|
 | Alt+Enter or F11 | Full screen on/off |
+| Ctrl+M | Settings menu; the game waits (gamepad: press both sticks in) |
 | F12 | Screenshot |
 | Q, twice | End the flight (not head to head) |
 | Ctrl+D | Ground dots on/off (saved) |

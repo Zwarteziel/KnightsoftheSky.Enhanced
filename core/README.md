@@ -22,6 +22,7 @@ The core grew out of the [Lucasfilm WW2 Air Combat core](https://github.com/Zwar
   - `crt_gl.c`: OpenGL presentation with the CRT shaders of DOSBox Staging 0.83, for a VGA monitor (double scan) and an EGA monitor (single scan, EGA colours).
   - `recorder.c`: diagnostic AVI recording.
   - `config.h`: the settings from the ini file.
+  - `menu.c`: the settings menu (Ctrl+M, or both sticks of a gamepad pressed in): a DOS text screen over the held game, with the settings of the ini file on tabs. See "The settings menu".
 - `pc/`: the emulated PC.
   - `cpu.h`: the processor for the rest of the core, one interface for two interpreters. A game chooses one when it is built (see "Building a game"); code outside the interpreters reads and writes registers with `CPU_W`, `CPU_BL` and `CPU_BH`, which work with both.
   - `cpu86.c`: 8086/80186/80286 real-mode interpreter. `GameInfo.cpu_model` chooses `CPU_286` (the default) or `CPU_8086`, the 8088/8086 of an XT: no 186/286 instructions (their opcodes do what they do on an 8086), 0Fh is POP CS, PUSH SP pushes the new SP, PUSHF sets flag bits 12-15, shift counts are not masked, a divide error returns after the instruction, AAA/AAS adjust AL and AH separately, and the undocumented SETMO. As a 286 it raises #UD for invalid forms.
@@ -66,6 +67,29 @@ The profile also sees what the game does: `program_loaded` (each program as it i
 Games that move by the clock (`fps_by_clock`) show their frames at even refreshes of the monitor, whatever the work each took (`machine_set_show_lock`), and get up to 1.5 times the CPU speed of the ini file in busy scenes when the PC can manage it (`machine_set_speed`). `Machine.hires_keep` tells the high-resolution view that its picture is kept between two calls, so that only what changed needs to be drawn. A build with `-DCORE_DIAG_TIMING` writes `timing-summary.log`: where the time of each refresh goes, every ten seconds of flight.
 
 The rule: a game never changes anything in `core/`. When a game needs something the core does not offer, the core gets a new hook, for all games.
+
+## The settings menu
+
+The menu (`host/menu.c`, `host/menu.h`) is there for every game that uses the core. The settings that the core carries out itself, such as the shader, the volume and the dead zone, are listed in `host/menu.c`. A game lists its own in its own repository, in a table named in `GameInfo.menu`, one `MenuItem` per setting: tab, section and key of the ini file, name, choices or range, and a short explanation.
+
+```
+const MenuItem kots_menu[] = {
+    {"Gameplay", "game", "engine_damage", "Engine damage", MENU_ONOFF, .help = "A hit can damage an engine."},
+    {"Gameplay", "game", "gyro_strength", "Gyroscope strength", NULL, 0, 300, 10, "%", .help = "100 is normal."},
+    {0}
+};
+```
+
+- The values and defaults are not in the table. They come from what `ini_write` writes, and a new value goes to `ini_read`, as from the ini file. It is carried out at once and saved when the menu closes. Settings that only work after a restart have `MENU_RESTART`.
+- `GameInfo.menu_changed` is called after a change, for a game that has more to do than read the value.
+- The page Controller and the page Joystick, behind the tab Input, set the buttons and axes. `GameInfo.menu_actions` names what a button can do in the game (`"O=Engine on/off|joy1=Fire"`), so that the player sees that and not the key.
+- `GameInfo.menu_note` can add a few words to a setting, such as `ROM: found`.
+- A tab with a new name becomes a tab of the game's own, between Gameplay and System.
+- The items of a game come after those of the core on the same tab; `.after = "hires"` puts one directly under the line with that key.
+- A small block before a line means that its value is not the default, `*` after it that a change works after a restart; the panel on the right says so.
+- An item with the section and key of one of the core's takes its place; with `MENU_HIDE` it only leaves that one out.
+- Colours: amber (the default), green, white, ice and custom. `GameInfo.menu_theme` chooses another default, `GameInfo.menu_custom` sets the game's own custom colours. The player changes them in the menu or in `[menu]` of the ini file.
+- With the environment variable `LWAC_MENU_CHECK` set, the program says at the start which text does not fit or which key is not in the ini file. `tests/menu.c` tries the menu with random keys and clicks.
 
 ## Building a game
 

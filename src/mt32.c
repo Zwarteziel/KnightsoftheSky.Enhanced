@@ -66,7 +66,7 @@ int mt32_ini_read(const char *k, const char *v) {
     return 1;
 }
 
-static int find_roms(const char *gamedir, RomSet *r) {
+static int find_roms(const char *gamedir, int mt32, RomSet *r) {
     char base[1100], cand[5][1300]; const char *roots[5]; int n = 0;
     host_path("", base, sizeof base);
     if (folder[0]) snprintf(cand[n++], sizeof cand[0], "%s", folder);
@@ -81,7 +81,16 @@ static int find_roms(const char *gamedir, RomSet *r) {
         if (la) snprintf(cand[n++], sizeof cand[0], "%s/DOSBox", la);
     }
     for (int i = 0; i < n; i++) roots[i] = cand[i];
-    return roms_find(ROMS_MT32, roots, n, model ? "mt32" : "cm32l", r);
+    return roms_find(ROMS_MT32, roots, n, mt32 ? "mt32" : "cm32l", r);
+}
+
+const char *mt32_note(const char *key, const char *value) {
+    if (strcmp(key, "mt32_model")) return NULL;
+    if (device[0] && strcasecmp(device, "emulated")) return "MIDI port";   /* mt32_device= names a real one */
+    int mt32 = strcasecmp(value, "cm32l") != 0;
+    RomSet r;
+    /* the other model's set is what the search gives when this one is not there */
+    return find_roms(host_config() ? host_config()->gamedir : "", mt32, &r) && r.cm32l == !mt32 ? "ROM: found" : "no ROMs";
 }
 
 /* from GameInfo.build_args, which decides on the driver: 1 = the MT-32's */
@@ -93,7 +102,7 @@ int mt32_start(const Config *c) {
     if (!strcasecmp(device, "none")) { to_nowhere = 1; snprintf(msg, sizeof msg, "MT-32: the MIDI goes nowhere"); return 1; }   /* for tests */
     if (!device[0] || !strcasecmp(device, "emulated")) {
         RomSet r;
-        if (find_roms(c->gamedir, &r)) {
+        if (find_roms(c->gamedir, model, &r)) {
             snprintf(rom_note, sizeof rom_note, "%s in %s", r.name, r.dir);
             synth_set_mt32_model(model);
             synth = synth_open(SYNTH_MT32EMU, r.dir, 44100, 0, err, sizeof err);
@@ -125,6 +134,9 @@ void mt32_setup(Machine *m) {
     if (synth) { machine_set_synth(m, synth); synth = NULL; }   /* the machine closes it */
     m->music_volume = volume;
 }
+
+/* changed in the settings menu while the game runs */
+void mt32_volume_changed(Machine *m) { m->music_volume = volume; }
 
 /* from GameInfo.tick: the driver, once KNIGHTS.COM has loaded it */
 void mt32_look(Machine *m) {

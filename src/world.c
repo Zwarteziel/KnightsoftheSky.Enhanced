@@ -23,6 +23,7 @@
  * about them: for the rest of the game, which looks for things to hit or to
  * bomb, those squares stay empty. */
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "kots.h"
 
@@ -234,6 +235,11 @@ static int reach(const uint8_t *seg, int object) {
     return r < 3000 ? r : 0;
 }
 
+/* the objects of GROUND3D that stand in for a destroyed one: 21 to 33 and 35
+ * to 39 houses, hangars and so on, 42 and 43 large buildings, 45 and 47
+ * bridges, 50, 51, 54, 55, 61 and 62 lorries, guns and trains */
+static int burns(int o) { return (o >= 21 && o <= 39 && o != 34) || o == 42 || o == 43 || o == 45 || o == 47 || o == 50 || o == 51 || o == 54 || o == 55 || o == 61 || o == 62; }
+
 /* the squares around the game's 21, the furthest first */
 static void squares(const uint8_t *ds) {
     double far_[32], x0 = (int16_t)rd(ds + v_x), z0 = (int16_t)rd(ds + v_z), h = (int16_t)rd(ds + v_h);
@@ -258,24 +264,30 @@ void world_hook(Machine *m, int k) {
             int object = rd(arg);
             uint8_t *seg = m->mem + ((uint32_t)c->s[ES] << 4);
             uint32_t data = (uint32_t)c->s[DS] << 4;
-            if ((effects || calling) && m->cpu.hook_lin[WORLD_HOOK + OVER] && (calling || rd(seg) == 7) && data < 0x90000) {
+            if ((effects || calling) && m->cpu.hook_lin[WORLD_HOOK + OVER] && (calling || rd(seg) == 7 || rd(seg) == 13) && data < 0x90000) {
                 uint16_t ground = (uint16_t)rd(m->mem + data + v_gseg);
                 uint8_t *room = m->mem + ((uint32_t)ground << 4);
                 int x = (int16_t)rd(arg + 2), y = (int16_t)rd(arg + 4), z = (int16_t)rd(arg + 6), at = -1;
                 if (rd(room) == 64 && (uint32_t)ground << 4 < 0x90000) {
                     if (calling && next_ >= MAX_EXTRA) at = traffic_model(room, next_ - MAX_EXTRA, x, y, z);
                     else if (calling) at = effects_extra(m, room, next_, x, y, z);
-                    else if (object < 5) {      /* the caller has the record in [bp-2] */
+                    else if (object < 13) {     /* the caller has the record in [bp-2] */
                         const uint8_t *sf = m->mem + ((uint32_t)c->s[SS] << 4);
                         uint16_t r = rd(sf + (uint16_t)(rd(sf + CPU_W(c, BP)) - 2));
                         int off = r - smooth_records();
-                        if (smooth_records() && off >= 0 && off % 0x7E == 0) at = effects_model(m, room, off / 0x7E, m->mem + data + r, x, y, z);
+                        if (smooth_records() && off >= 0 && off % 0x7E == 0 && (rd(seg) == 7 ? object < 5 : rd(m->mem + data + r) == 7)) at = effects_model(m, room, off / 0x7E, m->mem + data + r, x, y, z);
                     }
                 }
                 if (at > 0) { c->s[ES] = ground; CPU_W(c, BX) = (uint16_t)at; CPU_W(c, AX) = 0x7FFF; quick(m, 1); return; }
                 if (at == 0 || calling) { c->ip = (uint16_t)(c->ip + 0x35); return; }   /* nothing to see */
             }
             int r = data < 0x90000 && object < 64 && rd(seg) == 64 ? reach(seg, object) : 0;
+            if (r && effects && burns(object) && m->cpu.hook_lin[WORLD_HOOK + OVER]) {   /* a destroyed building: remember where, for its smoke */
+                const uint8_t *ds = m->mem + data;
+                int x = (int16_t)rd(arg + 2), z = (int16_t)rd(arg + 6);
+                if (abs(x) + abs(z) < 14000) effects_ruin(m, object, r, abs(x) + abs(z), x - (int16_t)rd(ds + v_x) + 4096 + (int32_t)(rd(ds + v_x0) | (uint32_t)rd(ds + (uint16_t)(v_x0 + 2)) << 16),
+                    (int16_t)rd(arg + 4) - (int16_t)rd(ds + v_h), z - (int16_t)rd(ds + v_z) + 4096 + (int32_t)(rd(ds + v_z0) | (uint32_t)rd(ds + (uint16_t)(v_z0 + 2)) << 16));
+            }
             /* our own trees and hills are higher than the game's */
             if (r && !in_view(m->mem + data, (int16_t)rd(arg + 2), (int16_t)rd(arg + 4), (int16_t)rd(arg + 6), r + 20 + (object < 2 || object == HILL_A || object == HILL_A + 1 ? 200 : 0))) { c->ip = (uint16_t)(c->ip + 0x35); return; }
             if (trees && object < 2 && rd(seg) == 64) {

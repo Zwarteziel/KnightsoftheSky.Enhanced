@@ -38,6 +38,7 @@
 #include "quat.h"
 
 int smooth_on = 1, round_ticks = 3, rudder_key;
+float rudder_axis;                          /* -1 left to 1 right: an analog rudder */
 
 #define NOBJ 32
 #define OBJ 0x7E
@@ -251,11 +252,17 @@ void smooth_hook(Machine *m, int k) {
         /* The rudder works in every round that finds its key. The game takes
          * one key per round and throws the rest away, so offer one per round
          * instead of waiting for the keyboard's repeat. */
-        if (rudder_key) {
+        int rudder = rudder_key;
+        /* an analog rudder: the key in part of the rounds, all with full rudder */
+        static float share;
+        float part = rudder_axis < 0 ? -rudder_axis : rudder_axis;
+        if (part < 0.05f) share = 0;
+        else if (!rudder && (share += part) >= 0.999f) { share -= 1; rudder = rudder_axis < 0 ? 0x33 : 0x34; }
+        if (rudder) {
             uint8_t *b = m->mem + 0x400;
             uint16_t head = g16(b + 0x1A), tail = g16(b + 0x1C);
             if (head == tail) {
-                p16(b + tail, rudder_key << 8 | (rudder_key == 0x33 ? ',' : '.'));
+                p16(b + tail, rudder << 8 | (rudder == 0x33 ? ',' : '.'));
                 tail = (uint16_t)(tail + 2);
                 p16(b + 0x1C, tail >= 0x3E ? 0x1E : tail);
             }

@@ -397,7 +397,7 @@ void replay_hook(Machine *m, int k) {
     CPU *c = &m->cpu;
     uint32_t dl = (uint32_t)c->s[DS] << 4;
     uint8_t *ds = m->mem + dl;
-    if (!smooth_on || dl + 0x10000 > 0xA0000) return;
+    if ((!smooth_on && k != LOADED) || dl + 0x10000 > 0xA0000) return;
     if (k == OUTSIDE) { outside(ds); return; }
     if (k == PLACE && world_frac()) {        /* a lorry: it moves less than a unit in a picture */
         const double *f = world_frac();
@@ -414,7 +414,8 @@ void replay_hook(Machine *m, int k) {
     if (ring + 64 * RBLK > 0xA0000 || who >= NOBJ || other >= NOBJ) return;
     int n = pictures();
     double t = rstep ? (double)rstep / n : 1;
-    if (k == LOADED) back = ((newest - at) & 63) + 1 - t;
+    if (k == LOADED) back = ((newest - at) & 63) + 1 - t;   /* the smoke needs it without smooth motion too */
+    if (!smooth_on) return;
     if (k == LOADED) loaded(ds, m->mem + ring, at, t, !rstep || rstep == n);
     else aim(ds, fr, bp, m->mem + ring, at, count, mode, who, other, t);
 }
