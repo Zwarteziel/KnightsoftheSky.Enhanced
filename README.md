@@ -23,16 +23,17 @@ handles the window, scaling, sound and controllers.
 
 _Graphics_
 - **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
-- **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original. The outside views, the bomb view included, and the instant replay after a victory are just as smooth. The fps in the title bar counts the pictures: about 61 at every `flight_speed`.
+- **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original.
 - **Landscape colours**: Instead of the hard EGA colors the sky, sea and fields use softer equivalents.
-- **Time of day**: It was always a sunny afternoon. The orders of a mission in the World War I campaign now have a time, as in the Amiga version: most missions are by day, some at daybreak and some at dusk, when the sun rises and sets over the front in that month. The sky and the light of the flight go with it. Other flights are by day. Ctrl+T switches between this, always day, dawn or dusk, and a random choice for every flight (`time_of_day` in the ini file). It only changes what you see.
-- **Haze**: The land fades into the colour of the horizon in the distance. `haze=0` in the ini file switches it off, for the clear view of the original.
-- **See further**: The original draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible. `view_distance=0` gives the original.
-- **Objects at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape. `far_detail=0` gives the original.
-- **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height, in shades that follow the sun. They stand where the trees of the original stand. `trees=0` in the ini file gives the original.
-- **Explosions and smoke**: A crash was one flickering star. It is now a ball of fire with flying pieces, a burning wreck and a column of smoke that you can see for about twenty seconds. Bombs and bullets throw up earth, or water over the sea, anti-aircraft fire leaves clouds, and a burning aeroplane trails smoke. It only changes what you see. `effects=0` in the ini file gives the original.
-- **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places, some as low as in the PC's files and some as high as on the Amiga, in shades of the grass around them. They are scenery: you cannot hit them. `hills=0` in the ini file removes them.
-- **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row: green ones west of the front, grey ones east of it. Three bullets or a bomb destroy one, and its wreck stays by the side of the road. It does not count for a mission or your score. In the ini file `traffic_hits=0` makes them scenery that you cannot hit, and `traffic=0` removes them.
+- **Time of day**: It was always a sunny afternoon. The orders of a mission in the campaign now have a time, as in the Amiga version. Most missions are by day, some at daybreak and some at dusk.
+- **Light of day**: The color of the sky matches the time of day. Ctrl+T switches between the light and several modes. 
+- **Haze**: The land fades into the colour of the horizon in the distance.
+- **See further**: The original game draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible.
+- **Objects at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape.
+- **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height and shade that follow the sun.
+- **Explosions and smoke**: A crash was a flickering star. It is now a ball of fire with debris, a burning wreck and a column of smoke. Bombs and bullets throw up earth, flak leaves clouds, and planes trail smoke.
+- **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places in shades of the grass around them.
+- **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row.
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
