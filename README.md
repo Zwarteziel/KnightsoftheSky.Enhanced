@@ -21,53 +21,82 @@ handles the window, scaling, sound and controllers.
 
 ## What's enhanced
 
+<br>
+
 _Graphics_
 - **High-resolution 3D view**: Besides the original 320x200 resolution, the game can be played in a new high-res mode at 1280 x 800. The cockpit, map and the texts keep their original pixels.
+
 - **Smooth motion**: Planes and the camera move at 60 fps, while the flight model still makes calculations at 20 fps. This gives you smooth views, while the game plays the same as the original.
+
 - **Landscape colours**: Instead of the hard EGA colors the sky, sea and fields use softer equivalents.
+
 - **Time of day**: It was always a sunny afternoon. The orders of a mission in the campaign now have a time, as in the Amiga version. Most missions are by day, some at daybreak and some at dusk.
+
 - **Light of day**: The color of the sky matches the time of day. Ctrl+T switches between the light and several modes. 
+
 - **Haze**: The land fades into the colour of the horizon in the distance.
+
 - **See further**: The original game draws trees, houses and aerodromes only close to you. They now appear at up to about twice the distance, and more of the land is visible.
+
 - **Objects at a distance**: Far trees were three sticks that turned into triangles when you came closer. All objects on the ground now keep their full shape.
+
 - **Trees**: Every tree was two crossed triangles in one colour. There are now firs and broad-leaved trees with a trunk and a crown, each with its own height and shade that follow the sun.
+
 - **Explosions and smoke**: A crash was a flickering star. It is now a ball of fire with debris, a burning wreck and smoke. Bombs and bullets throw up earth, flak leaves clouds, and planes trail smoke.
+
 - **Hills**: Two models of low hills are hidden in the game's own files, but only the Amiga version used them. They now stand in open country, always in the same places in shades of the grass around them.
+
 - **Traffic**: On the Amiga lorries drove along the roads, on the PC they only stood still. Now lorries drive here too, alone or up to six in a row.
+
 - **Ground dots**: Small dark points on the grass and the sea help to show your height, speed and bank.
+
 - **CRT shader**: By default the picture looks like a VGA monitor of the time, with the CRT shaders of DOSBox Staging.
+
 - **Display**: Window or full screen, with the original 4:3 aspect ratio, and *sharp*, *nearest* or *linear* scaling.
 
 <br>
 
 _Sound_
 - **AdLib music and sound effects**: Emulated with Nuked-OPL3. This is the default.
+
 - **Restored Roland MT-32 sound**: Emulated with Munt (you need the ROM files) or on a real MT-32 device. A bug in the original game that silenced the engine in level flight is repaired.
 
 <br>
 
 _Gameplay_
 - **Pacing**: The faster your original PC was, the faster the game ran. The enhanced version has a default pace that can be changed;
+
 - **Flight model fix**: The original flight model rounded steering calculations down, making planes turn faster to one side or the other.
+
 - **Rotary engines**: The manual mentioned that a rotary engine pulls an aeroplane to one side, but the game never did that. An option adds it for aeroplanes with such an engine. (Off by default)
 - **Engine damage**: On the Amiga a hit could damage your engine, on the PC it could not. An option adds it: a damaged engine has less power, misses and smokes, a crippled one can hardly keep you in the air, and after a third hit it stops for good and you have to glide down. You can damage the engine of an opponent too. `engine_damage=1` in the ini file or Ctrl+E. (Off by default)
+
 - **Damage reports**: When a control breaks, the message now says what you can no longer do, and whether bullets or flak did it. It stays for three seconds, and harmless hits no longer wipe it out. For an aeroplane that you hit, it names the part you damaged. The damage itself is the same as in the original. `damage_reports=0` in the ini file gives the original messages.
+
 - **End flights**: The original game had no option to quit a flight. Press Q twice to go back to the menu without landing.
 
 <br>
 
 _Controls_
 - **Gamepad and flight sticks**: Play with a modern controller or a traditional joystick, also through a USB gameport adapter. Joystick calibration is automatically done for you.
+
 - **Keyboard flying**: The arrow keys drive a smooth virtual joystick. The + and - of the numeric keypad also work the throttle.
+
 - **Mouse navigation**: Options in menus can now be clicked with a mouse pointer.
 
 <br>
 
 _Fixes for the Steam-version_
 - **Auto update**: While the GOG-version has been updated to Rev. 2, the Steam-version is still Rev. 1. The enhanced version allows you to automatically download and patch the game. Your own files are not changed.
+
 - **Copy-protection help**: Protection in the GOG-version is disabled by the publishers, while the Steam-version makes you look up Squadron insignia. Pressing F1 during that screen pulls up the manual at the appropriate section.
 
-Almost all of these options can be turned on or off in the ini file or with hotkeys. See the .ini file for more elaborate information and additional settings.
+<br>
+
+> [!IMPORTANT]
+> Almost all of these options can be turned on or off with enhanced settings menu (Ctrl+M), hotkeys or by editing the .ini file. See the menu or the .ini file for more elaborate information and additional settings.
+
+<br>
 
 ## Installation
 
